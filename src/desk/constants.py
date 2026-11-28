@@ -113,3 +113,6 @@ REVIEW_FILE_NAME = "needs_review.jsonl"
 SENT_DATE_PATTERN = r"(?im)^\*\*Sent:\*\*\s*(\d{4}-\d{2}-\d{2})(?:\s|$)"
 
 EVALUATION_FIELDS = ["intent", "secondary_intents", "customer.name", "customer.email", "customer.company", "requested_date", "urgency"]
+
+PRODUCT_WORDS_PATTERN = r"(?i)\b(valves?|pumps?|filters?|gauges?|hoses?|bolts?|nuts?|bearings?|housings?|respirators?|fittings?|motors?|accessor(?:y|ies)|parts?)\b"
+EXPLICIT_SKU_PATTERN = r"(?i)\bsku\s*[:#-]?\s*[a-z0-9-]+|\b0\d{3}\b"

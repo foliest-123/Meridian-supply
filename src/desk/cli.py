@@ -12,6 +12,8 @@ from desk.evaluation import create_label_template, evaluate_results, load_labels
 import os
 from desk.retry import call_with_retry
 from desk.settings import run_init_command
+from desk.sku_check import check_skus, read_catalog_skus
+import json
 
 
 def add_model_options(command_parser):
@@ -56,6 +58,11 @@ def build_argument_parser():
     evaluation_command = subcommands.add_parser("eval", help="Evaluate against hand labels")
     evaluation_command.add_argument("--results", required=True)
     evaluation_command.add_argument("--labels", required=True)
+
+    sku_command = subcommands.add_parser("check-skus", help="Check extracted SKUs against the catalog")
+    sku_command.add_argument("--results", required=True)
+    sku_command.add_argument("--catalog", required=True)
+    sku_command.add_argument("--input", default=os.path.join("data", "emails"))
 
     return argument_parser
 
@@ -111,6 +118,12 @@ def main():
     parsed_arguments = argument_parser.parse_args()
 
     try:
+        if parsed_arguments.command == "check-skus":
+            sku_report = check_skus(
+                read_jsonl(parsed_arguments.results), read_catalog_skus(parsed_arguments.catalog),
+                load_emails(parsed_arguments.input),
+            )
+            print(json.dumps(sku_report, indent=2))
         if parsed_arguments.command == "label-template":
             selected_ids = create_label_template(parsed_arguments.input, parsed_arguments.output, parsed_arguments.ids)
             print("Blank labels written for " + str(len(selected_ids)) + " emails: " + parsed_arguments.output)

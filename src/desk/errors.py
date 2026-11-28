@@ -21,3 +21,7 @@ class ApiError(DeskError):
 
 class RetryExhaustedError(DeskError):
     """Every attempt failed with an error that could have been temporary."""
+
+
+class DataError(DeskError):
+    pass

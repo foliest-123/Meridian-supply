@@ -44,3 +44,12 @@ def estimate_cost_text(provider, model_name, input_tokens, output_tokens):
 
     cost_dollars = calculate_cost_dollars(model_prices, input_tokens, output_tokens)
     return format_dollars(cost_dollars)
+
+
+def estimate_cost_dollars(provider, model_name, input_tokens, output_tokens):
+    if provider == PROVIDER_OLLAMA:
+        return 0.0
+    model_prices = find_model_prices(model_name)
+    if model_prices is None:
+        return None
+    return calculate_cost_dollars(model_prices, input_tokens, output_tokens)

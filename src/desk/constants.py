@@ -72,7 +72,6 @@ COST_NOT_AVAILABLE_TEXT = "n/a"
 # Dollars per million tokens: model name -> (input price, output price).
 # Models that are not listed show "n/a". Check your provider's pricing page before adding one.
 MODEL_PRICES_PER_MILLION_TOKENS = {
-    "gpt-6.2-sol": (2.00, 10.00),
 }
 
 

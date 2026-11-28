@@ -8,11 +8,6 @@ from pydantic import ValidationError
 from desk.order_schema import OrderRequest
 
 
-@pytest.fixture
-def good_order():
-    with open(os.path.join(os.path.dirname(__file__), "fixtures", "order.json")) as fixture_file:
-        return json.load(fixture_file)
-
 
 def test_good_order(good_order):
     assert OrderRequest.model_validate(good_order).line_items[0].quantity == 12

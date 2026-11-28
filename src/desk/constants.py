@@ -105,3 +105,9 @@ EXTRACTION_SYSTEM_PROMPT = (
     "explicit no rush or whenever convenient; otherwise normal. Highest applicable urgency wins. "
     "Confidence is a finite number from 0 to 1 for the whole extraction."
 )
+
+RESULT_STATUSES = ["valid", "repaired", "needs_review"]
+EMAIL_FILE_EXTENSION = ".md"
+DEFAULT_RESULTS_FILE = "results.jsonl"
+REVIEW_FILE_NAME = "needs_review.jsonl"
+SENT_DATE_PATTERN = r"(?im)^\*\*Sent:\*\*\s*(\d{4}-\d{2}-\d{2})(?:\s|$)"

@@ -1,6 +1,7 @@
 import argparse
 import sys
 
+from desk.batch import load_emails, read_jsonl, run_batch, verify_results
 from desk.chat import run_chat_loop
 from desk.client import ask_model
 from desk.config import load_config
@@ -37,6 +38,15 @@ def build_argument_parser():
 
     subcommands.add_parser("init", help="Set up saved provider and model details")
 
+    extract_command = subcommands.add_parser("extract", help="Extract structured email requests")
+    extract_command.add_argument("--input", required=True)
+    extract_command.add_argument("--output", default="results.jsonl")
+    extract_command.add_argument("--limit", type=int)
+    extract_command.add_argument("--provider")
+    extract_command.add_argument("--model")
+    verify_command = subcommands.add_parser("verify-results", help="Validate every result row")
+    verify_command.add_argument("--results", required=True)
+
     return argument_parser
 
 
@@ -59,11 +69,27 @@ def run_chat_command(model_override, provider_override, temperature_override):
     run_chat_loop(config)
 
 
+def print_extraction_progress(email_id, status):
+    print(email_id + ": " + status, file=sys.stderr)
+
+
+def run_extract_command(arguments):
+    config = load_config(model_override=arguments.model, provider_override=arguments.provider)
+    emails = load_emails(arguments.input, arguments.limit)
+    counts = run_batch(emails, config, arguments.output, progress_function=print_extraction_progress)
+    print(str(counts), file=sys.stderr)
+
+
 def main():
     argument_parser = build_argument_parser()
     parsed_arguments = argument_parser.parse_args()
 
     try:
+        if parsed_arguments.command == "extract":
+            run_extract_command(parsed_arguments)
+        if parsed_arguments.command == "verify-results":
+            total = verify_results(read_jsonl(parsed_arguments.results))
+            print(str(total) + " rows verified: every row is valid or needs_review")
         if parsed_arguments.command == "init":
             run_init_command()
         

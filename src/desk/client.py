@@ -264,6 +264,10 @@ def send_request(config, prepared_request):
 
 def ask_model(config, question_text):
     messages = [{"role": "user", "content": question_text}]
+    return ask_with_history(config, messages)
+
+
+def ask_with_history(config, messages):
     if config.provider == PROVIDER_BEDROCK:
         return ask_bedrock(config, messages)
 

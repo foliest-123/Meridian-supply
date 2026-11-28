@@ -1,6 +1,7 @@
 import argparse
 import sys
 
+from desk.chat import run_chat_loop
 from desk.client import ask_model
 from desk.config import load_config
 from desk.constants import EXIT_CODE_FAILURE
@@ -31,6 +32,9 @@ def build_argument_parser():
     ask_command.add_argument("question", help="Your question, in quotes")
     add_model_options(ask_command)
 
+    chat_command = subcommands.add_parser("chat", help="Start an interactive chat")
+    add_model_options(chat_command)
+
     subcommands.add_parser("init", help="Set up saved provider and model details")
 
     return argument_parser
@@ -48,6 +52,13 @@ def run_ask_command(question_text, model_override, provider_override, temperatur
     print(build_footer_text(config, result), file=sys.stderr)
 
 
+def run_chat_command(model_override, provider_override, temperature_override):
+    config = load_config(model_override=model_override, provider_override=provider_override,
+                         temperature_override=temperature_override)
+    
+    run_chat_loop(config)
+
+
 def main():
     argument_parser = build_argument_parser()
     parsed_arguments = argument_parser.parse_args()
@@ -55,16 +66,19 @@ def main():
     try:
         if parsed_arguments.command == "init":
             run_init_command()
+        
         if parsed_arguments.command == "ask":
-            run_ask_command(
-                parsed_arguments.question,
-                parsed_arguments.model,
-                parsed_arguments.provider,
-                parsed_arguments.temperature,
-            )
+            run_ask_command(parsed_arguments.question, parsed_arguments.model,
+                            parsed_arguments.provider, parsed_arguments.temperature)
+        
+        if parsed_arguments.command == "chat":
+            run_chat_command(parsed_arguments.model, parsed_arguments.provider,
+                             parsed_arguments.temperature)
+            
     except (EOFError, KeyboardInterrupt):
         print("\nCancelled.", file=sys.stderr)
         sys.exit(EXIT_CODE_FAILURE)
+
     except DeskError as desk_error:
         print("Error: " + str(desk_error), file=sys.stderr)
         sys.exit(EXIT_CODE_FAILURE)

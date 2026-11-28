@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "desk"
 version = "0.1.0"
-description = "Desk: ask an LLM one question from the command line"
+description = "Desk: ask a question or chat with an LLM from the command line"
 requires-python = ">=3.10"
 dynamic = ["dependencies"]
 

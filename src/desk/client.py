@@ -23,6 +23,7 @@ from desk.constants import (
     PROVIDER_BEDROCK,
     REQUEST_TIMEOUT_SECONDS,
     SYSTEM_PROMPT,
+    STRUCTURED_MAXIMUM_OUTPUT_TOKENS,
 )
 from desk.errors import ApiError, ConfigError, DeskError, NetworkError
 
@@ -187,6 +188,10 @@ def convert_bedrock_client_error(client_error):
 
 def ask_bedrock(config, messages):
     request_body = build_bedrock_request_body(config, messages)
+    return send_bedrock_request(config, request_body)
+
+
+def send_bedrock_request(config, request_body):
     # Desk does its own retrying, so boto3's built-in retries are turned off.
     client_settings = BotocoreConfig(
         region_name=config.aws_region,
@@ -273,6 +278,10 @@ def ask_with_history(config, messages):
 
     prepared_request = build_request(config, messages)
 
+    return send_http_request(config, prepared_request)
+
+
+def send_http_request(config, prepared_request):
     start_time = time.perf_counter()
     response = send_request(config, prepared_request)
     end_time = time.perf_counter()
@@ -287,3 +296,39 @@ def ask_with_history(config, messages):
         raise DeskError("The server returned a response that could not be read.")
 
     return read_response(config, response_data, latency_seconds)
+
+
+def split_structured_messages(messages):
+    system_parts = []
+    conversation_messages = []
+    for message in messages:
+        if message["role"] == "system":
+            system_parts.append(message["content"])
+        else:
+            conversation_messages.append(message)
+    return {"system": "\n".join(system_parts), "messages": conversation_messages}
+
+
+def ask_structured(config, messages, schema_name, json_schema):
+    message_parts = split_structured_messages(messages)
+    if config.provider == PROVIDER_BEDROCK:
+        request_body = build_bedrock_request_body(config, message_parts["messages"])
+        request_body.pop("temperature", None)
+        request_body["system"] = message_parts["system"]
+        request_body["max_tokens"] = STRUCTURED_MAXIMUM_OUTPUT_TOKENS
+        request_body["output_config"] = {"format": {"type": "json_schema", "schema": json_schema}}
+        return send_bedrock_request(config, request_body)
+    prepared_request = build_request(config, message_parts["messages"])
+    prepared_request.body.pop("temperature", None)
+    if config.provider == PROVIDER_AZURE:
+        prepared_request.body["instructions"] = message_parts["system"]
+        prepared_request.body["max_output_tokens"] = STRUCTURED_MAXIMUM_OUTPUT_TOKENS
+        prepared_request.body["text"] = {"format": {
+            "type": "json_schema", "name": schema_name, "strict": True, "schema": json_schema,
+        }}
+    else:
+        prepared_request.body["messages"] = messages
+        prepared_request.body["format"] = json_schema
+        prepared_request.body["options"].pop("temperature", None)
+        prepared_request.body["options"]["num_predict"] = STRUCTURED_MAXIMUM_OUTPUT_TOKENS
+    return send_http_request(config, prepared_request)

@@ -95,3 +95,26 @@ class OrderRequest(StrictModel):
                 raise ValueError("Secondary intents must be unique and exclude the primary intent")
             seen_intents.append(secondary_intent)
         return self
+
+
+def make_provider_schema(schema_node=None):
+    if schema_node is None:
+        schema_node = OrderRequest.model_json_schema()
+    if isinstance(schema_node, list):
+        converted_items = []
+        for item in schema_node:
+            converted_items.append(make_provider_schema(item))
+        return converted_items
+    if not isinstance(schema_node, dict):
+        return schema_node
+    converted_schema = {}
+    for keyword, keyword_value in schema_node.items():
+        if keyword not in ["title", "default", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "format", "pattern"]:
+            converted_schema[keyword] = make_provider_schema(keyword_value)
+    if converted_schema.get("type") == "object":
+        converted_schema["additionalProperties"] = False
+        required_names = []
+        for property_name in converted_schema.get("properties", {}):
+            required_names.append(property_name)
+        converted_schema["required"] = required_names
+    return converted_schema

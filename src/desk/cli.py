@@ -1,0 +1,74 @@
+import argparse
+import sys
+
+from desk.client import ask_model
+from desk.config import load_config
+from desk.constants import EXIT_CODE_FAILURE
+from desk.display import build_footer_text, print_retry_notice
+from desk.errors import DeskError
+from desk.retry import call_with_retry
+from desk.settings import run_init_command
+
+
+def add_model_options(command_parser):
+    command_parser.add_argument(
+        "--model", default=None, help="Model name for this run"
+    )
+    command_parser.add_argument(
+        "--provider", default=None, help="ollama, bedrock or azure, for this run"
+    )
+    command_parser.add_argument(
+        "--temperature", type=float, default=None,
+        help="0.0 to 1.0. Lower is more predictable, higher is more varied.",
+    )
+
+
+def build_argument_parser():
+    argument_parser = argparse.ArgumentParser(prog="desk")
+    subcommands = argument_parser.add_subparsers(dest="command", required=True)
+
+    ask_command = subcommands.add_parser("ask", help="Ask a single question")
+    ask_command.add_argument("question", help="Your question, in quotes")
+    add_model_options(ask_command)
+
+    subcommands.add_parser("init", help="Set up saved provider and model details")
+
+    return argument_parser
+
+
+def run_ask_command(question_text, model_override, provider_override, temperature_override):
+    config = load_config(model_override=model_override, provider_override=provider_override,
+                         temperature_override=temperature_override)
+    def make_one_request():
+        return ask_model(config, question_text)
+
+    result = call_with_retry(make_one_request, notify_function=print_retry_notice)
+
+    print(result.answer_text)
+    print(build_footer_text(config, result), file=sys.stderr)
+
+
+def main():
+    argument_parser = build_argument_parser()
+    parsed_arguments = argument_parser.parse_args()
+
+    try:
+        if parsed_arguments.command == "init":
+            run_init_command()
+        if parsed_arguments.command == "ask":
+            run_ask_command(
+                parsed_arguments.question,
+                parsed_arguments.model,
+                parsed_arguments.provider,
+                parsed_arguments.temperature,
+            )
+    except (EOFError, KeyboardInterrupt):
+        print("\nCancelled.", file=sys.stderr)
+        sys.exit(EXIT_CODE_FAILURE)
+    except DeskError as desk_error:
+        print("Error: " + str(desk_error), file=sys.stderr)
+        sys.exit(EXIT_CODE_FAILURE)
+
+
+if __name__ == "__main__":
+    main()

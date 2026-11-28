@@ -1,2 +1,2 @@
 requests
-boto3
+boto3pydantic>=2,<3

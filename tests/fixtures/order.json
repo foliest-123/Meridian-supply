@@ -1,0 +1,1 @@
+{"customer":{"name":null,"email":"buyer@example.test","company":null},"intent":"order","secondary_intents":["status"],"line_items":[{"sku":"0207","description":null,"quantity":12,"unit":"each"}],"requested_date":null,"urgency":"normal","confidence":0.9}

@@ -1,0 +1,201 @@
+sku,name,category,unit_price,stock,specs
+0200,Stainless Steel Gate Valve 1/2 in,Valves,802.17,12,Material: stainless steel; Size: 1/2 in; Rating: 600 PSI
+0201,Carbon Steel Centrifugal Pump 3/4 in,Pumps,312.16,71,Material: carbon steel; Size: 3/4 in; Rating: 150 PSI
+0202,Brass Ball Bearing 1 in,Bearings,848.46,279,Material: brass; Size: 1 in; Rating: 150 PSI
+0203,Cast Iron Hex Bolt 1.5 in,Fasteners,741.39,16,Material: cast iron; Size: 1.5 in; Rating: 150 PSI
+0204,Polymer Contactor 2 in,Electrical,124.37,119,Material: polymer; Size: 2 in; Rating: N/A
+0205,Aluminium Safety Goggles 3 in,Safety,755.71,287,Material: aluminium; Size: 3 in; Rating: 300 PSI
+0206,Stainless Steel Hydraulic Hose 4 in,Hoses,897.3,359,Material: stainless steel; Size: 4 in; Rating: N/A
+0207,Carbon Steel Oil Filter 1/2 in,Filters,529.04,229,Material: carbon steel; Size: 1/2 in; Rating: N/A
+0208,Brass Induction Motor 3/4 in,Motors,353.51,445,Material: brass; Size: 3/4 in; Rating: 150 PSI
+0209,Cast Iron Torque Wrench 1 in,Tools,950.44,81,Material: cast iron; Size: 1 in; Rating: IP65
+0210,Polymer Ball Valve 1.5 in,Valves,430.59,79,Material: polymer; Size: 1.5 in; Rating: 300 PSI
+0211,Aluminium Diaphragm Pump 2 in,Pumps,1196.86,172,Material: aluminium; Size: 2 in; Rating: 150 PSI
+0212,Stainless Steel Roller Bearing 3 in,Bearings,123.19,49,Material: stainless steel; Size: 3 in; Rating: 600 PSI
+0213,Carbon Steel Socket Screw 4 in,Fasteners,1060.59,309,Material: carbon steel; Size: 4 in; Rating: 600 PSI
+0214,Brass Circuit Breaker 1/2 in,Electrical,1010.45,373,Material: brass; Size: 1/2 in; Rating: IP65
+0215,Cast Iron Hard Hat 3/4 in,Safety,674.0,193,Material: cast iron; Size: 3/4 in; Rating: 150 PSI
+0216,Polymer Air Hose 1 in,Hoses,693.63,424,Material: polymer; Size: 1 in; Rating: N/A
+0217,Aluminium Air Filter 1.5 in,Filters,1107.73,185,Material: aluminium; Size: 1.5 in; Rating: N/A
+0218,Stainless Steel Gear Motor 2 in,Motors,246.82,35,Material: stainless steel; Size: 2 in; Rating: 150 PSI
+0219,Carbon Steel Pipe Wrench 3 in,Tools,829.29,395,Material: carbon steel; Size: 3 in; Rating: 600 PSI
+0220,Brass Check Valve 4 in,Valves,1231.65,437,Material: brass; Size: 4 in; Rating: 300 PSI
+0221,Cast Iron Submersible Pump 1/2 in,Pumps,1084.17,194,Material: cast iron; Size: 1/2 in; Rating: 600 PSI
+0222,Polymer Thrust Bearing 3/4 in,Bearings,571.14,427,Material: polymer; Size: 3/4 in; Rating: 600 PSI
+0223,Aluminium Hex Nut 1 in,Fasteners,210.02,181,Material: aluminium; Size: 1 in; Rating: 300 PSI
+0224,Stainless Steel Cable Gland 1.5 in,Electrical,840.36,359,Material: stainless steel; Size: 1.5 in; Rating: 150 PSI
+0225,Carbon Steel Respirator 2 in,Safety,764.54,87,Material: carbon steel; Size: 2 in; Rating: N/A
+0226,Brass Chemical Hose 3 in,Hoses,913.58,83,Material: brass; Size: 3 in; Rating: IP65
+0227,Cast Iron Water Filter 4 in,Filters,479.28,327,Material: cast iron; Size: 4 in; Rating: N/A
+0228,Polymer Servo Motor 1/2 in,Motors,280.76,166,Material: polymer; Size: 1/2 in; Rating: 150 PSI
+0229,Aluminium Digital Caliper 3/4 in,Tools,292.48,16,Material: aluminium; Size: 3/4 in; Rating: 600 PSI
+0230,Stainless Steel Butterfly Valve 1 in,Valves,506.25,33,Material: stainless steel; Size: 1 in; Rating: 300 PSI
+0231,Carbon Steel Metering Pump 1.5 in,Pumps,1142.12,290,Material: carbon steel; Size: 1.5 in; Rating: 600 PSI
+0232,Brass Pillow Block Bearing 2 in,Bearings,272.08,255,Material: brass; Size: 2 in; Rating: IP65
+0233,Cast Iron Washer 3 in,Fasteners,1106.78,329,Material: cast iron; Size: 3 in; Rating: IP65
+0234,Polymer Industrial Sensor 4 in,Electrical,185.45,71,Material: polymer; Size: 4 in; Rating: 300 PSI
+0235,Aluminium Work Gloves 1/2 in,Safety,933.28,275,Material: aluminium; Size: 1/2 in; Rating: 600 PSI
+0236,Stainless Steel Steam Hose 3/4 in,Hoses,935.79,219,Material: stainless steel; Size: 3/4 in; Rating: N/A
+0237,Carbon Steel Cartridge Filter 1 in,Filters,504.06,112,Material: carbon steel; Size: 1 in; Rating: 300 PSI
+0238,Brass Induction Motor 1.5 in,Motors,640.83,46,Material: brass; Size: 1.5 in; Rating: 150 PSI
+0239,Cast Iron Pressure Gauge 2 in,Tools,1077.49,78,Material: cast iron; Size: 2 in; Rating: 300 PSI
+0240,Polymer Globe Valve 3 in,Valves,991.76,216,Material: polymer; Size: 3 in; Rating: N/A
+0241,Aluminium Centrifugal Pump 4 in,Pumps,86.9,195,Material: aluminium; Size: 4 in; Rating: N/A
+0242,Stainless Steel Ball Bearing 1/2 in,Bearings,1245.18,270,Material: stainless steel; Size: 1/2 in; Rating: 600 PSI
+0243,Carbon Steel Stud 3/4 in,Fasteners,1214.08,440,Material: carbon steel; Size: 3/4 in; Rating: 150 PSI
+0244,Brass Contactor 1 in,Electrical,852.91,58,Material: brass; Size: 1 in; Rating: N/A
+0245,Cast Iron Safety Goggles 1.5 in,Safety,940.59,393,Material: cast iron; Size: 1.5 in; Rating: 600 PSI
+0246,Polymer Hydraulic Hose 2 in,Hoses,146.55,222,Material: polymer; Size: 2 in; Rating: 300 PSI
+0247,Aluminium Oil Filter 3 in,Filters,571.52,369,Material: aluminium; Size: 3 in; Rating: 600 PSI
+0248,Stainless Steel Gear Motor 4 in,Motors,1215.09,390,Material: stainless steel; Size: 4 in; Rating: 300 PSI
+0249,Carbon Steel Torque Wrench 1/2 in,Tools,638.54,54,Material: carbon steel; Size: 1/2 in; Rating: 600 PSI
+0250,Brass Gate Valve 3/4 in,Valves,1053.35,259,Material: brass; Size: 3/4 in; Rating: N/A
+0251,Cast Iron Diaphragm Pump 1 in,Pumps,255.05,191,Material: cast iron; Size: 1 in; Rating: 300 PSI
+0252,Polymer Roller Bearing 1.5 in,Bearings,677.91,398,Material: polymer; Size: 1.5 in; Rating: N/A
+0253,Aluminium Hex Bolt 2 in,Fasteners,1148.77,306,Material: aluminium; Size: 2 in; Rating: 600 PSI
+0254,Stainless Steel Circuit Breaker 3 in,Electrical,614.85,57,Material: stainless steel; Size: 3 in; Rating: 600 PSI
+0255,Carbon Steel Hard Hat 4 in,Safety,1099.37,425,Material: carbon steel; Size: 4 in; Rating: 600 PSI
+0256,Brass Air Hose 1/2 in,Hoses,305.4,123,Material: brass; Size: 1/2 in; Rating: N/A
+0257,Cast Iron Air Filter 3/4 in,Filters,1184.11,43,Material: cast iron; Size: 3/4 in; Rating: IP65
+0258,Polymer Servo Motor 1 in,Motors,1021.5,389,Material: polymer; Size: 1 in; Rating: N/A
+0259,Aluminium Pipe Wrench 1.5 in,Tools,959.17,65,Material: aluminium; Size: 1.5 in; Rating: IP65
+0260,Stainless Steel Ball Valve 2 in,Valves,1183.99,84,Material: stainless steel; Size: 2 in; Rating: 600 PSI
+0261,Carbon Steel Submersible Pump 3 in,Pumps,663.37,310,Material: carbon steel; Size: 3 in; Rating: IP65
+0262,Brass Thrust Bearing 4 in,Bearings,1205.74,276,Material: brass; Size: 4 in; Rating: 300 PSI
+0263,Cast Iron Socket Screw 1/2 in,Fasteners,893.48,204,Material: cast iron; Size: 1/2 in; Rating: 600 PSI
+0264,Polymer Cable Gland 3/4 in,Electrical,552.12,264,Material: polymer; Size: 3/4 in; Rating: IP65
+0265,Aluminium Respirator 1 in,Safety,158.29,115,Material: aluminium; Size: 1 in; Rating: 150 PSI
+0266,Stainless Steel Chemical Hose 1.5 in,Hoses,427.9,301,Material: stainless steel; Size: 1.5 in; Rating: N/A
+0267,Carbon Steel Water Filter 2 in,Filters,293.8,112,Material: carbon steel; Size: 2 in; Rating: 150 PSI
+0268,Brass Induction Motor 3 in,Motors,96.17,323,Material: brass; Size: 3 in; Rating: 150 PSI
+0269,Cast Iron Digital Caliper 4 in,Tools,292.35,16,Material: cast iron; Size: 4 in; Rating: 600 PSI
+0270,Polymer Check Valve 1/2 in,Valves,96.0,121,Material: polymer; Size: 1/2 in; Rating: 600 PSI
+0271,Aluminium Metering Pump 3/4 in,Pumps,838.87,109,Material: aluminium; Size: 3/4 in; Rating: N/A
+0272,Stainless Steel Pillow Block Bearing 1 in,Bearings,172.33,292,Material: stainless steel; Size: 1 in; Rating: N/A
+0273,Carbon Steel Hex Nut 1.5 in,Fasteners,595.06,401,Material: carbon steel; Size: 1.5 in; Rating: IP65
+0274,Brass Industrial Sensor 2 in,Electrical,1010.91,97,Material: brass; Size: 2 in; Rating: 150 PSI
+0275,Cast Iron Work Gloves 3 in,Safety,128.39,220,Material: cast iron; Size: 3 in; Rating: 600 PSI
+0276,Polymer Steam Hose 4 in,Hoses,534.08,239,Material: polymer; Size: 4 in; Rating: 150 PSI
+0277,Aluminium Cartridge Filter 1/2 in,Filters,844.32,330,Material: aluminium; Size: 1/2 in; Rating: 150 PSI
+0278,Stainless Steel Gear Motor 3/4 in,Motors,83.28,372,Material: stainless steel; Size: 3/4 in; Rating: 600 PSI
+0279,Carbon Steel Pressure Gauge 1 in,Tools,1002.34,55,Material: carbon steel; Size: 1 in; Rating: 300 PSI
+0280,Brass Butterfly Valve 1.5 in,Valves,245.95,274,Material: brass; Size: 1.5 in; Rating: IP65
+0281,Cast Iron Centrifugal Pump 2 in,Pumps,182.11,93,Material: cast iron; Size: 2 in; Rating: 600 PSI
+0282,Polymer Ball Bearing 3 in,Bearings,582.58,447,Material: polymer; Size: 3 in; Rating: 150 PSI
+0283,Aluminium Washer 4 in,Fasteners,558.37,441,Material: aluminium; Size: 4 in; Rating: N/A
+0284,Stainless Steel Contactor 1/2 in,Electrical,129.6,333,Material: stainless steel; Size: 1/2 in; Rating: N/A
+0285,Carbon Steel Safety Goggles 3/4 in,Safety,1046.35,47,Material: carbon steel; Size: 3/4 in; Rating: 300 PSI
+0286,Brass Hydraulic Hose 1 in,Hoses,214.56,248,Material: brass; Size: 1 in; Rating: IP65
+0287,Cast Iron Oil Filter 1.5 in,Filters,273.47,205,Material: cast iron; Size: 1.5 in; Rating: 150 PSI
+0288,Polymer Servo Motor 2 in,Motors,212.48,1,Material: polymer; Size: 2 in; Rating: IP65
+0289,Aluminium Torque Wrench 3 in,Tools,337.38,401,Material: aluminium; Size: 3 in; Rating: IP65
+0290,Stainless Steel Globe Valve 4 in,Valves,362.28,356,Material: stainless steel; Size: 4 in; Rating: N/A
+0291,Carbon Steel Diaphragm Pump 1/2 in,Pumps,830.04,249,Material: carbon steel; Size: 1/2 in; Rating: 300 PSI
+0292,Brass Roller Bearing 3/4 in,Bearings,243.85,111,Material: brass; Size: 3/4 in; Rating: 150 PSI
+0293,Cast Iron Stud 1 in,Fasteners,727.34,277,Material: cast iron; Size: 1 in; Rating: 150 PSI
+0294,Polymer Circuit Breaker 1.5 in,Electrical,936.99,29,Material: polymer; Size: 1.5 in; Rating: 150 PSI
+0295,Aluminium Hard Hat 2 in,Safety,733.55,257,Material: aluminium; Size: 2 in; Rating: N/A
+0296,Stainless Steel Air Hose 3 in,Hoses,203.53,260,Material: stainless steel; Size: 3 in; Rating: 150 PSI
+0297,Carbon Steel Air Filter 4 in,Filters,1065.37,35,Material: carbon steel; Size: 4 in; Rating: N/A
+0298,Brass Induction Motor 1/2 in,Motors,92.41,441,Material: brass; Size: 1/2 in; Rating: 300 PSI
+0299,Cast Iron Pipe Wrench 3/4 in,Tools,509.49,291,Material: cast iron; Size: 3/4 in; Rating: 300 PSI
+0300,Polymer Gate Valve 1 in,Valves,727.02,20,Material: polymer; Size: 1 in; Rating: N/A
+0301,Aluminium Submersible Pump 1.5 in,Pumps,109.82,336,Material: aluminium; Size: 1.5 in; Rating: N/A
+0302,Stainless Steel Thrust Bearing 2 in,Bearings,710.01,161,Material: stainless steel; Size: 2 in; Rating: 600 PSI
+0303,Carbon Steel Hex Bolt 3 in,Fasteners,261.69,366,Material: carbon steel; Size: 3 in; Rating: 600 PSI
+0304,Brass Cable Gland 4 in,Electrical,304.45,202,Material: brass; Size: 4 in; Rating: 300 PSI
+0305,Cast Iron Respirator 1/2 in,Safety,842.24,153,Material: cast iron; Size: 1/2 in; Rating: IP65
+0306,Polymer Chemical Hose 3/4 in,Hoses,400.69,384,Material: polymer; Size: 3/4 in; Rating: 150 PSI
+0307,Aluminium Water Filter 1 in,Filters,19.57,318,Material: aluminium; Size: 1 in; Rating: N/A
+0308,Stainless Steel Gear Motor 1.5 in,Motors,1245.15,37,Material: stainless steel; Size: 1.5 in; Rating: N/A
+0309,Carbon Steel Digital Caliper 2 in,Tools,272.74,135,Material: carbon steel; Size: 2 in; Rating: 300 PSI
+0310,Brass Ball Valve 3 in,Valves,1167.11,35,Material: brass; Size: 3 in; Rating: 300 PSI
+0311,Cast Iron Metering Pump 4 in,Pumps,466.95,80,Material: cast iron; Size: 4 in; Rating: IP65
+0312,Polymer Pillow Block Bearing 1/2 in,Bearings,1043.51,360,Material: polymer; Size: 1/2 in; Rating: 600 PSI
+0313,Aluminium Socket Screw 3/4 in,Fasteners,767.7,413,Material: aluminium; Size: 3/4 in; Rating: N/A
+0314,Stainless Steel Industrial Sensor 1 in,Electrical,17.72,418,Material: stainless steel; Size: 1 in; Rating: N/A
+0315,Carbon Steel Work Gloves 1.5 in,Safety,379.83,339,Material: carbon steel; Size: 1.5 in; Rating: 150 PSI
+0316,Brass Steam Hose 2 in,Hoses,1174.15,68,Material: brass; Size: 2 in; Rating: 600 PSI
+0317,Cast Iron Cartridge Filter 3 in,Filters,151.36,54,Material: cast iron; Size: 3 in; Rating: N/A
+0318,Polymer Servo Motor 4 in,Motors,201.07,144,Material: polymer; Size: 4 in; Rating: N/A
+0319,Aluminium Pressure Gauge 1/2 in,Tools,269.6,175,Material: aluminium; Size: 1/2 in; Rating: 300 PSI
+0320,Stainless Steel Check Valve 3/4 in,Valves,861.87,436,Material: stainless steel; Size: 3/4 in; Rating: 600 PSI
+0321,Carbon Steel Centrifugal Pump 1 in,Pumps,635.72,128,Material: carbon steel; Size: 1 in; Rating: 150 PSI
+0322,Brass Ball Bearing 1.5 in,Bearings,122.63,216,Material: brass; Size: 1.5 in; Rating: 600 PSI
+0323,Cast Iron Hex Nut 2 in,Fasteners,62.76,170,Material: cast iron; Size: 2 in; Rating: 300 PSI
+0324,Polymer Contactor 3 in,Electrical,799.29,134,Material: polymer; Size: 3 in; Rating: 300 PSI
+0325,Aluminium Safety Goggles 4 in,Safety,928.61,282,Material: aluminium; Size: 4 in; Rating: IP65
+0326,Stainless Steel Hydraulic Hose 1/2 in,Hoses,704.65,57,Material: stainless steel; Size: 1/2 in; Rating: 150 PSI
+0327,Carbon Steel Oil Filter 3/4 in,Filters,1181.75,353,Material: carbon steel; Size: 3/4 in; Rating: 300 PSI
+0328,Brass Induction Motor 1 in,Motors,685.62,427,Material: brass; Size: 1 in; Rating: 600 PSI
+0329,Cast Iron Torque Wrench 1.5 in,Tools,731.48,75,Material: cast iron; Size: 1.5 in; Rating: IP65
+0330,Polymer Butterfly Valve 2 in,Valves,166.29,157,Material: polymer; Size: 2 in; Rating: 600 PSI
+0331,Aluminium Diaphragm Pump 3 in,Pumps,1124.54,407,Material: aluminium; Size: 3 in; Rating: 150 PSI
+0332,Stainless Steel Roller Bearing 4 in,Bearings,1124.46,107,Material: stainless steel; Size: 4 in; Rating: 300 PSI
+0333,Carbon Steel Washer 1/2 in,Fasteners,836.33,181,Material: carbon steel; Size: 1/2 in; Rating: N/A
+0334,Brass Circuit Breaker 3/4 in,Electrical,1106.1,208,Material: brass; Size: 3/4 in; Rating: N/A
+0335,Cast Iron Hard Hat 1 in,Safety,938.85,121,Material: cast iron; Size: 1 in; Rating: 300 PSI
+0336,Polymer Air Hose 1.5 in,Hoses,1220.45,415,Material: polymer; Size: 1.5 in; Rating: 300 PSI
+0337,Aluminium Air Filter 2 in,Filters,1102.72,12,Material: aluminium; Size: 2 in; Rating: 300 PSI
+0338,Stainless Steel Gear Motor 3 in,Motors,922.81,170,Material: stainless steel; Size: 3 in; Rating: IP65
+0339,Carbon Steel Pipe Wrench 4 in,Tools,1004.38,442,Material: carbon steel; Size: 4 in; Rating: 300 PSI
+0340,Brass Globe Valve 1/2 in,Valves,339.37,403,Material: brass; Size: 1/2 in; Rating: 150 PSI
+0341,Cast Iron Submersible Pump 3/4 in,Pumps,483.12,19,Material: cast iron; Size: 3/4 in; Rating: IP65
+0342,Polymer Thrust Bearing 1 in,Bearings,284.26,418,Material: polymer; Size: 1 in; Rating: IP65
+0343,Aluminium Stud 1.5 in,Fasteners,442.28,420,Material: aluminium; Size: 1.5 in; Rating: 300 PSI
+0344,Stainless Steel Cable Gland 2 in,Electrical,284.87,337,Material: stainless steel; Size: 2 in; Rating: 300 PSI
+0345,Carbon Steel Respirator 3 in,Safety,502.89,142,Material: carbon steel; Size: 3 in; Rating: 150 PSI
+0346,Brass Chemical Hose 4 in,Hoses,1208.88,142,Material: brass; Size: 4 in; Rating: 600 PSI
+0347,Cast Iron Water Filter 1/2 in,Filters,804.72,204,Material: cast iron; Size: 1/2 in; Rating: N/A
+0348,Polymer Servo Motor 3/4 in,Motors,419.29,14,Material: polymer; Size: 3/4 in; Rating: 150 PSI
+0349,Aluminium Digital Caliper 1 in,Tools,1097.28,133,Material: aluminium; Size: 1 in; Rating: 300 PSI
+0350,Stainless Steel Gate Valve 1.5 in,Valves,729.09,135,Material: stainless steel; Size: 1.5 in; Rating: 150 PSI
+0351,Carbon Steel Metering Pump 2 in,Pumps,142.64,222,Material: carbon steel; Size: 2 in; Rating: 600 PSI
+0352,Brass Pillow Block Bearing 3 in,Bearings,912.85,160,Material: brass; Size: 3 in; Rating: IP65
+0353,Cast Iron Hex Bolt 4 in,Fasteners,760.91,261,Material: cast iron; Size: 4 in; Rating: 150 PSI
+0354,Polymer Industrial Sensor 1/2 in,Electrical,486.41,295,Material: polymer; Size: 1/2 in; Rating: 300 PSI
+0355,Aluminium Work Gloves 3/4 in,Safety,324.37,362,Material: aluminium; Size: 3/4 in; Rating: IP65
+0356,Stainless Steel Steam Hose 1 in,Hoses,10.1,412,Material: stainless steel; Size: 1 in; Rating: N/A
+0357,Carbon Steel Cartridge Filter 1.5 in,Filters,861.08,379,Material: carbon steel; Size: 1.5 in; Rating: 300 PSI
+0358,Brass Induction Motor 2 in,Motors,460.36,35,Material: brass; Size: 2 in; Rating: 600 PSI
+0359,Cast Iron Pressure Gauge 3 in,Tools,781.96,339,Material: cast iron; Size: 3 in; Rating: 150 PSI
+0360,Polymer Ball Valve 4 in,Valves,901.93,153,Material: polymer; Size: 4 in; Rating: N/A
+0361,Aluminium Centrifugal Pump 1/2 in,Pumps,392.13,209,Material: aluminium; Size: 1/2 in; Rating: 600 PSI
+0362,Stainless Steel Ball Bearing 3/4 in,Bearings,507.78,151,Material: stainless steel; Size: 3/4 in; Rating: N/A
+0363,Carbon Steel Socket Screw 1 in,Fasteners,166.09,215,Material: carbon steel; Size: 1 in; Rating: IP65
+0364,Brass Contactor 1.5 in,Electrical,849.23,89,Material: brass; Size: 1.5 in; Rating: N/A
+0365,Cast Iron Safety Goggles 2 in,Safety,714.83,207,Material: cast iron; Size: 2 in; Rating: N/A
+0366,Polymer Hydraulic Hose 3 in,Hoses,1043.49,155,Material: polymer; Size: 3 in; Rating: 600 PSI
+0367,Aluminium Oil Filter 4 in,Filters,269.05,402,Material: aluminium; Size: 4 in; Rating: N/A
+0368,Stainless Steel Gear Motor 1/2 in,Motors,761.47,164,Material: stainless steel; Size: 1/2 in; Rating: IP65
+0369,Carbon Steel Torque Wrench 3/4 in,Tools,556.7,345,Material: carbon steel; Size: 3/4 in; Rating: 300 PSI
+0370,Brass Check Valve 1 in,Valves,642.88,406,Material: brass; Size: 1 in; Rating: 300 PSI
+0371,Cast Iron Diaphragm Pump 1.5 in,Pumps,826.29,145,Material: cast iron; Size: 1.5 in; Rating: N/A
+0372,Polymer Roller Bearing 2 in,Bearings,832.51,317,Material: polymer; Size: 2 in; Rating: 600 PSI
+0373,Aluminium Hex Nut 3 in,Fasteners,123.99,384,Material: aluminium; Size: 3 in; Rating: 300 PSI
+0374,Stainless Steel Circuit Breaker 4 in,Electrical,843.61,115,Material: stainless steel; Size: 4 in; Rating: 300 PSI
+0375,Carbon Steel Hard Hat 1/2 in,Safety,191.01,23,Material: carbon steel; Size: 1/2 in; Rating: 300 PSI
+0376,Brass Air Hose 3/4 in,Hoses,1230.05,312,Material: brass; Size: 3/4 in; Rating: 150 PSI
+0377,Cast Iron Air Filter 1 in,Filters,573.63,322,Material: cast iron; Size: 1 in; Rating: N/A
+0378,Polymer Servo Motor 1.5 in,Motors,249.49,356,Material: polymer; Size: 1.5 in; Rating: IP65
+0379,Aluminium Pipe Wrench 2 in,Tools,622.02,124,Material: aluminium; Size: 2 in; Rating: 300 PSI
+0380,Stainless Steel Butterfly Valve 3 in,Valves,822.82,2,Material: stainless steel; Size: 3 in; Rating: 150 PSI
+0381,Carbon Steel Submersible Pump 4 in,Pumps,974.8,112,Material: carbon steel; Size: 4 in; Rating: 300 PSI
+0382,Brass Thrust Bearing 1/2 in,Bearings,1006.7,356,Material: brass; Size: 1/2 in; Rating: N/A
+0383,Cast Iron Washer 3/4 in,Fasteners,584.97,285,Material: cast iron; Size: 3/4 in; Rating: 300 PSI
+0384,Polymer Cable Gland 1 in,Electrical,1147.5,62,Material: polymer; Size: 1 in; Rating: IP65
+0385,Aluminium Respirator 1.5 in,Safety,173.61,237,Material: aluminium; Size: 1.5 in; Rating: N/A
+0386,Stainless Steel Chemical Hose 2 in,Hoses,1234.96,304,Material: stainless steel; Size: 2 in; Rating: 600 PSI
+0387,Carbon Steel Water Filter 3 in,Filters,1187.95,226,Material: carbon steel; Size: 3 in; Rating: N/A
+0388,Brass Induction Motor 4 in,Motors,1020.24,258,Material: brass; Size: 4 in; Rating: IP65
+0389,Cast Iron Digital Caliper 1/2 in,Tools,1039.57,280,Material: cast iron; Size: 1/2 in; Rating: IP65
+0390,Polymer Globe Valve 3/4 in,Valves,1122.33,380,Material: polymer; Size: 3/4 in; Rating: IP65
+0391,Aluminium Metering Pump 1 in,Pumps,566.99,384,Material: aluminium; Size: 1 in; Rating: 300 PSI
+0392,Stainless Steel Pillow Block Bearing 1.5 in,Bearings,1051.11,141,Material: stainless steel; Size: 1.5 in; Rating: N/A
+0393,Carbon Steel Stud 2 in,Fasteners,609.87,122,Material: carbon steel; Size: 2 in; Rating: 600 PSI
+0394,Brass Industrial Sensor 3 in,Electrical,554.32,365,Material: brass; Size: 3 in; Rating: 600 PSI
+0395,Cast Iron Work Gloves 4 in,Safety,299.24,171,Material: cast iron; Size: 4 in; Rating: 600 PSI
+0396,Polymer Steam Hose 1/2 in,Hoses,1117.14,41,Material: polymer; Size: 1/2 in; Rating: 300 PSI
+0397,Aluminium Cartridge Filter 3/4 in,Filters,195.33,196,Material: aluminium; Size: 3/4 in; Rating: 300 PSI
+0398,Stainless Steel Gear Motor 1 in,Motors,885.37,32,Material: stainless steel; Size: 1 in; Rating: IP65
+0399,Carbon Steel Pressure Gauge 1.5 in,Tools,514.24,277,Material: carbon steel; Size: 1.5 in; Rating: IP65

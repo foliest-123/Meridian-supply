@@ -8,6 +8,8 @@ from desk.config import load_config
 from desk.constants import EXIT_CODE_FAILURE
 from desk.display import build_footer_text, print_retry_notice
 from desk.errors import DeskError
+from desk.evaluation import create_label_template, evaluate_results, load_labels
+import os
 from desk.retry import call_with_retry
 from desk.settings import run_init_command
 
@@ -47,6 +49,14 @@ def build_argument_parser():
     verify_command = subcommands.add_parser("verify-results", help="Validate every result row")
     verify_command.add_argument("--results", required=True)
 
+    label_command = subcommands.add_parser("label-template", help="Choose 15 emails and write blank hand labels")
+    label_command.add_argument("--input", default=os.path.join("data", "emails"))
+    label_command.add_argument("--output", default=os.path.join("data", "labels.jsonl"))
+    label_command.add_argument("--ids", default=os.path.join("data", "label_ids.json"))
+    evaluation_command = subcommands.add_parser("eval", help="Evaluate against hand labels")
+    evaluation_command.add_argument("--results", required=True)
+    evaluation_command.add_argument("--labels", required=True)
+
     return argument_parser
 
 
@@ -80,11 +90,33 @@ def run_extract_command(arguments):
     print(str(counts), file=sys.stderr)
 
 
+def print_accuracy_report(report):
+    for field_name, field_report in report["fields"].items():
+        print(field_name + ": " + str(field_report["correct"]) + "/" + str(field_report["denominator"])
+              + " accuracy=" + str(field_report["accuracy"]))
+    print("Line items: precision=" + str(report["line_precision"]) + " recall=" + str(report["line_recall"])
+          + " F1=" + str(report["line_f1"]))
+    print("Line denominators: predicted=" + str(report["line_predicted"]) + " expected=" + str(report["line_expected"])
+          + " matches=" + str(report["line_matches"]))
+    print("Whole email: " + str(report["whole_email_correct"]) + "/" + str(report["labeled_emails"])
+          + " accuracy=" + str(report["whole_email_accuracy"]))
+    print("Needs review=" + str(report["needs_review"]) + " missing results=" + str(report["missing_results"]))
+    for group_name, group_report in report["confidence"].items():
+        print("Mean confidence " + group_name + "=" + str(group_report["mean"])
+              + " denominator=" + str(group_report["denominator"]))
+
+
 def main():
     argument_parser = build_argument_parser()
     parsed_arguments = argument_parser.parse_args()
 
     try:
+        if parsed_arguments.command == "label-template":
+            selected_ids = create_label_template(parsed_arguments.input, parsed_arguments.output, parsed_arguments.ids)
+            print("Blank labels written for " + str(len(selected_ids)) + " emails: " + parsed_arguments.output)
+        if parsed_arguments.command == "eval":
+            report = evaluate_results(read_jsonl(parsed_arguments.results), load_labels(parsed_arguments.labels))
+            print_accuracy_report(report)
         if parsed_arguments.command == "extract":
             run_extract_command(parsed_arguments)
         if parsed_arguments.command == "verify-results":

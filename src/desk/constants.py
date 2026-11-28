@@ -111,3 +111,5 @@ EMAIL_FILE_EXTENSION = ".md"
 DEFAULT_RESULTS_FILE = "results.jsonl"
 REVIEW_FILE_NAME = "needs_review.jsonl"
 SENT_DATE_PATTERN = r"(?im)^\*\*Sent:\*\*\s*(\d{4}-\d{2}-\d{2})(?:\s|$)"
+
+EVALUATION_FIELDS = ["intent", "secondary_intents", "customer.name", "customer.email", "customer.company", "requested_date", "urgency"]

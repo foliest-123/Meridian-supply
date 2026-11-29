@@ -1,4 +1,4 @@
-from desk.comparison import summarize_model_run
+from desk.structured.comparison import summarize_model_run
 
 
 def test_summary_unknown_cost_is_not_zero():

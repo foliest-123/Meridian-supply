@@ -4,10 +4,10 @@ from unittest.mock import Mock
 
 import pytest
 
-from desk.batch import load_emails, read_jsonl, run_batch, verify_results
+from desk.structured.batch import load_emails, read_jsonl, run_batch, verify_results
 from desk.config import Config
 from desk.errors import DataError
-from desk.extraction import make_result_row
+from desk.structured.extraction import make_result_row
 
 
 def test_email_dates_and_limit(tmp_path):
@@ -50,3 +50,13 @@ def test_jsonl_error_has_line_number(tmp_path):
     file_path.write_text('{"email_id":"one"}\ninvalid\n')
     with pytest.raises(DataError, match="line 2"):
         read_jsonl(str(file_path))
+
+
+def test_verification_rejects_empty_duplicate_and_missing_input(good_order):
+    with pytest.raises(DataError, match="No result"):
+        verify_results([])
+    row = {"email_id": "one", "status": "valid", "data": good_order}
+    with pytest.raises(DataError, match="unique"):
+        verify_results([row, row])
+    with pytest.raises(DataError, match="input emails"):
+        verify_results([row], ["one", "two"])

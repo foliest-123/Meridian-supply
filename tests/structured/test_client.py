@@ -5,7 +5,7 @@ import pytest
 
 from desk.client import ask_structured
 from desk.config import Config
-from desk.order_schema import make_provider_schema
+from desk.structured.schema import make_provider_schema
 
 
 def check_schema_node(node):
@@ -58,3 +58,12 @@ def test_structured_payload_and_existing_transport(provider):
             assert body["messages"] == messages
             assert "temperature" not in body["options"]
     assert "temperature" not in body
+
+
+def test_invalid_http_configuration_is_an_expected_error():
+    import requests
+    from desk.errors import DeskError
+    configuration = Config("ollama", "model", base_url="bad-url")
+    with patch("desk.client.requests.post", side_effect=requests.exceptions.InvalidURL("invalid URL")):
+        with pytest.raises(DeskError, match="could not be sent"):
+            ask_structured(configuration, [], "order_request", make_provider_schema())

@@ -5,6 +5,7 @@ import boto3
 import requests
 from botocore.config import Config as BotocoreConfig
 from botocore.exceptions import (
+    BotoCoreError,
     ClientError,
     ConnectTimeoutError,
     ConnectionClosedError,
@@ -223,6 +224,8 @@ def send_bedrock_request(config, request_body):
         )
     except (EndpointConnectionError, ConnectionClosedError):
         raise NetworkError("Could not connect to AWS Bedrock. Check your network and region.")
+    except BotoCoreError as request_error:
+        raise DeskError("The Bedrock request could not be sent: " + str(request_error))
     end_time = time.perf_counter()
     latency_seconds = end_time - start_time
 
@@ -264,6 +267,8 @@ def send_request(config, prepared_request):
             "Could not connect to the " + config.provider
             + " server. Check your network and the server address."
         )
+    except requests.exceptions.RequestException as request_error:
+        raise DeskError("The request could not be sent: " + str(request_error))
     return response
 
 
@@ -295,6 +300,8 @@ def send_http_request(config, prepared_request):
     except ValueError:
         raise DeskError("The server returned a response that could not be read.")
 
+    if not isinstance(response_data, dict):
+        raise DeskError("The server returned a JSON response that was not an object.")
     return read_response(config, response_data, latency_seconds)
 
 
@@ -330,5 +337,5 @@ def ask_structured(config, messages, schema_name, json_schema):
         prepared_request.body["messages"] = messages
         prepared_request.body["format"] = json_schema
         prepared_request.body["options"].pop("temperature", None)
-        prepared_request.body["options"]["num_predict"] = STRUCTURED_MAXIMUM_OUTPUT_TOKENS
+        prepared_request.body["options"]["num_predict"] = MAXIMUM_OUTPUT_TOKENS
     return send_http_request(config, prepared_request)

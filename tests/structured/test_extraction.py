@@ -6,7 +6,7 @@ import pytest
 from desk.client import Result
 from desk.config import Config
 from desk.errors import ApiError, NetworkError
-from desk.extraction import extract_email
+from desk.structured.extraction import extract_email
 from desk.retry import call_with_retry
 
 
@@ -61,3 +61,26 @@ def test_transient_error_retries_without_using_repair(good_order):
     assert row["status"] == "valid"
     assert request.call_count == 2
     assert len(row["attempts"]) == 1
+
+
+def test_exhausted_network_retries_become_review():
+    request = Mock(side_effect=NetworkError("offline"))
+    row = extract_email(make_email(), Config("ollama", "test"), ask_function=request, retry_function=fast_retry)
+    assert row["status"] == "needs_review"
+    assert request.call_count == 3
+    assert "Giving up" in row["errors"][0]
+
+
+def test_repair_preserves_invalid_output_and_messages(good_order):
+    captured_messages = []
+    def answer_request(configuration, messages, schema_name, schema):
+        captured_messages.append(list(messages))
+        if len(captured_messages) == 1:
+            return Result("{invalid}", 2, 3, 0)
+        return Result(json.dumps(good_order), 5, 7, 0)
+    row = extract_email(make_email(), Config("ollama", "test"), ask_function=answer_request)
+    assert captured_messages[1][-2] == {"role": "assistant", "content": "{invalid}"}
+    assert "Sent date: unknown" in captured_messages[0][1]["content"]
+    assert row["attempts"][0]["raw_output"] == "{invalid}"
+    assert row["input_tokens"] == 7
+    assert row["output_tokens"] == 10

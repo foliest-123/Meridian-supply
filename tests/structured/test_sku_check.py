@@ -1,4 +1,4 @@
-from desk.sku_check import check_skus, read_catalog_skus
+from desk.structured.sku_check import check_skus, read_catalog_skus
 
 
 def test_sku_checks_preserve_leading_zero_and_source_evidence(tmp_path, good_order):

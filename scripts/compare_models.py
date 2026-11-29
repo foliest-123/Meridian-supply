@@ -4,11 +4,11 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "src"))
 
-from desk.batch import load_emails, read_jsonl, run_batch
-from desk.comparison import summarize_model_run
+from desk.structured.batch import load_emails, read_jsonl, run_batch
+from desk.structured.comparison import summarize_model_run
 from desk.config import load_config
 from desk.errors import DeskError
-from desk.evaluation import load_labels
+from desk.structured.labeling import load_labels
 
 
 def display_value(value):
@@ -22,7 +22,7 @@ def main():
     parser.add_argument("--provider", default="ollama")
     parser.add_argument("--models", nargs="+", required=True)
     parser.add_argument("--input", default=os.path.join("data", "emails"))
-    parser.add_argument("--output-dir", default="comparison")
+    parser.add_argument("--output-dir", default=os.path.join("runs", "comparison"))
     parser.add_argument("--labels")
     parser.add_argument("--limit", type=int)
     arguments = parser.parse_args()
@@ -32,7 +32,9 @@ def main():
             labels = load_labels(arguments.labels)
         emails = load_emails(arguments.input, arguments.limit)
         print("model | valid % | repaired % | needs review | accuracy | avg tokens | cost/email")
-        for model_index, model_name in enumerate(arguments.models, start=1):
+        model_index = 0
+        for model_name in arguments.models:
+            model_index = model_index + 1
             configuration = load_config(model_override=model_name, provider_override=arguments.provider)
             output_path = os.path.join(arguments.output_dir, "model_" + str(model_index), "results.jsonl")
             run_batch(emails, configuration, output_path)

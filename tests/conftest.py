@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 
@@ -11,9 +12,6 @@ def isolate_settings_file(tmp_path, monkeypatch):
     monkeypatch.setenv("DESK_SETTINGS_FILE", str(tmp_path / "settings.env"))
     for setting_name in ["DESK_PROVIDER", "DESK_MODEL", "DESK_API_KEY", "DESK_BASE_URL", "AWS_DEFAULT_REGION"]:
         monkeypatch.delenv(setting_name, raising=False)
-
-
-import json
 
 
 @pytest.fixture

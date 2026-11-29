@@ -5,7 +5,7 @@ import os
 import pytest
 from pydantic import ValidationError
 
-from desk.order_schema import OrderRequest
+from desk.structured.schema import OrderRequest
 
 
 

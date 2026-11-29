@@ -106,6 +106,9 @@ EXTRACTION_SYSTEM_PROMPT = """
                 - Extract only products with an explicitly stated quantity.
                 - Omit line items without an explicit quantity.
                 - Preserve explicitly provided SKUs exactly as written, including leading zeros.
+                - Use null for sku when the email does not explicitly supply a product SKU.
+                - Never place an order number, RMA number, quote number, or product description in sku.
+                - Put product wording in description, not sku.
                 - Never invent a SKU based on the product description.
                 - Convert number words into numeric quantities:
                 - A dozen = 12 each.
@@ -154,3 +157,8 @@ EVALUATION_FIELDS = ["intent", "secondary_intents", "customer.name", "customer.e
 
 PRODUCT_WORDS_PATTERN = r"(?i)\b(valves?|pumps?|filters?|gauges?|hoses?|bolts?|nuts?|bearings?|housings?|respirators?|fittings?|motors?|accessor(?:y|ies)|parts?)\b"
 EXPLICIT_SKU_PATTERN = r"(?i)\bsku\s*[:#-]?\s*[a-z0-9-]+|\b0\d{3}\b"
+
+
+LABELED_SKU_PATTERN = r"(?i)\bsku\s*(?:is\s+)?[:#=]?\s*([a-z0-9][a-z0-9._-]*)"
+BARE_SKU_PATTERN = r"(?<![\w.-])0\d{3}(?![\w.-])"
+NON_PRODUCT_REFERENCE_PREFIXES = ["MS-", "RMA-", "Q-"]

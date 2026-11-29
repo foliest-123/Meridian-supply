@@ -14,6 +14,7 @@ from desk.errors import DeskError
 from desk.structured.schema import OrderRequest, make_provider_schema
 from desk.pricing import estimate_cost_dollars
 from desk.retry import call_with_retry
+from desk.structured.sku_evidence import find_explicit_skus, remove_unsupported_skus
 
 
 def build_extraction_messages(email):
@@ -22,9 +23,14 @@ def build_extraction_messages(email):
     if sent_date is None:
         sent_date = "unknown"
 
+    explicit_skus = find_explicit_skus(email["text"])
+    sku_instruction = "No explicit product SKUs are present. Every sku must be null."
+    if len(explicit_skus) > 0:
+        sku_instruction = "Only these product SKUs are explicitly present: " + json.dumps(explicit_skus)
+
     user_message = (
         "Sent date: " + sent_date +
-        "\nEmail:\n" + email["text"]
+        "\n" + sku_instruction + "\nEmail:\n" + email["text"]
     )
 
     return [
@@ -75,7 +81,7 @@ def make_result_row(email, config):
     }
 
 
-def validate_answer(answer_text):
+def validate_answer(answer_text, explicit_skus=None):
     try:
         parsed_answer = json.loads(answer_text)
 
@@ -84,6 +90,9 @@ def validate_answer(answer_text):
             "data": None,
             "errors": ["document: invalid JSON: " + str(error)]
         }
+
+    if explicit_skus is not None:
+        remove_unsupported_skus(parsed_answer, explicit_skus)
 
     try:
         validated_order = OrderRequest.model_validate(parsed_answer)
@@ -116,8 +125,8 @@ def update_usage_details(result_row, attempt_record, llm_result):
     attempt_record["output_tokens"] = llm_result.output_tokens
     attempt_record["latency"] = llm_result.latency_seconds
 
-    result_row["input_tokens"] += llm_result.input_tokens
-    result_row["output_tokens"] += llm_result.output_tokens
+    result_row["input_tokens"] = result_row["input_tokens"] + llm_result.input_tokens
+    result_row["output_tokens"] = result_row["output_tokens"] + llm_result.output_tokens
 
 
 def add_validation_errors(result_row, attempt_record, validation_errors):
@@ -165,6 +174,7 @@ def extract_email(email, config, ask_function=ask_structured, retry_function=cal
     result_row = make_result_row(email, config)
     messages = build_extraction_messages(email)
     provider_schema = make_provider_schema()
+    explicit_skus = find_explicit_skus(email["text"])
 
     start_time = time.perf_counter()
 
@@ -190,7 +200,7 @@ def extract_email(email, config, ask_function=ask_structured, retry_function=cal
 
         update_usage_details(result_row, attempt_record, llm_result)
 
-        validation_result = validate_answer(llm_result.answer_text)
+        validation_result = validate_answer(llm_result.answer_text, explicit_skus)
 
         add_validation_errors(result_row, attempt_record, validation_result["errors"])
 

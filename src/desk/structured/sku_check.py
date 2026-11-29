@@ -3,7 +3,8 @@ import csv
 import re
 
 from desk.structured.batch import verify_results
-from desk.constants import EXPLICIT_SKU_PATTERN, PRODUCT_WORDS_PATTERN
+from desk.constants import PRODUCT_WORDS_PATTERN
+from desk.structured.sku_evidence import find_explicit_skus
 from desk.errors import DataError
 
 
@@ -46,7 +47,7 @@ def has_product_description_without_sku(email_text):
 
     has_product_words = re.search(PRODUCT_WORDS_PATTERN, content_text) is not None
 
-    has_explicit_sku = re.search(EXPLICIT_SKU_PATTERN, content_text) is not None
+    has_explicit_sku = len(find_explicit_skus(email_text)) > 0
 
     return has_product_words and not has_explicit_sku
 
@@ -88,9 +89,9 @@ def find_unknown_skus(results, catalog_skus, description_only_email_ids):
             })
 
             if email_id in description_only_email_ids:
-                description_only_unknown_count += 1
+                description_only_unknown_count = description_only_unknown_count + 1
 
-    return unknown_skus, description_only_unknown_count
+    return {"unknown_skus": unknown_skus, "description_only_unknown_count": description_only_unknown_count}
 
 
 def check_skus(results, catalog_skus, emails):
@@ -99,11 +100,11 @@ def check_skus(results, catalog_skus, emails):
 
     description_only_email_ids = find_description_only_emails(emails)
 
-    unknown_skus, description_only_unknown_count = find_unknown_skus(results,
-                                                                     catalog_skus,
-                                                                     description_only_email_ids)
+    unknown_sku_details = find_unknown_skus(results, catalog_skus, description_only_email_ids)
+    unknown_skus = unknown_sku_details["unknown_skus"]
+    description_only_unknown_count = unknown_sku_details["description_only_unknown_count"]
 
-    sku_results["unknown_sku_count"] = len(unknown_skus),
+    sku_results["unknown_sku_count"] = len(unknown_skus)
     sku_results["unknown_skus"] = unknown_skus
     sku_results["description_only_email_ids"] = description_only_email_ids
     sku_results["description_only_unknown_sku_count"] = description_only_unknown_count

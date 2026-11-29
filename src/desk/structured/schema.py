@@ -83,7 +83,9 @@ class Customer(StrictModel):
 
 
 class LineItem(StrictModel):
-    sku: str | None
+    sku: str | None = Field(
+        description="Product SKU explicitly supplied in the email, otherwise null. Never an order, RMA, quote number, or description."
+    )
     description: str | None
     quantity: float = Field(
         description="Positive numeric quantity; a dozen means 12."

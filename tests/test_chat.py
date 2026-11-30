@@ -18,9 +18,13 @@ class ChatTests(unittest.TestCase):
     def run_conversation(self, inputs, request):
         output = io.StringIO()
         errors = io.StringIO()
+        def stream_response(configuration, messages):
+            result = request(configuration, messages)
+            yield {"type": "text", "text": result.answer_text}
+            yield {"type": "result", "result": result}
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
-            with patch("builtins.input", side_effect=inputs):
-                run_chat_loop(self.configuration, ask_function=request)
+            with patch("builtins.input", side_effect=inputs), patch("desk.conversation.count_message_tokens", return_value=0):
+                run_chat_loop(self.configuration, stream_function=stream_response)
         return output.getvalue(), errors.getvalue()
 
     def test_history_contains_previous_questions_and_answers(self):
@@ -65,7 +69,7 @@ class ChatTests(unittest.TestCase):
         )
         chat_loop.assert_called_once()
         self.assertIs(chat_loop.call_args.args[0], self.configuration)
-        self.assertTrue(callable(chat_loop.call_args.kwargs["ask_function"]))
+        self.assertTrue(callable(chat_loop.call_args.kwargs["stream_function"]))
 
     def test_ask_still_sends_only_one_question(self):
         with patch("desk.client.ask_with_history", return_value=self.result) as request:

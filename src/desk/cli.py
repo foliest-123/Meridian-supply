@@ -17,7 +17,7 @@ from desk.structured.sku_check import check_skus, read_catalog_skus
 from desk.structured.labeling import create_label_template, load_labels
 from desk.settings import run_init_command
 
-from desk.rag.grounded_answers import answer_from_documents
+from desk.rag.grounded_answers import answer_from_documents, stream_answer_from_documents
 from desk.rag.retrieval_metrics import evaluate_retrieval, load_retrieval_questions
 from desk.rag.policy_retrieval import ingest_documents, retrieve_chunks
 from desk.rag.vector_store import load_index
@@ -124,14 +124,19 @@ def run_chat_command(model_override, provider_override, temperature_override,
     config = load_config(model_override=model_override, provider_override=provider_override,
                          temperature_override=temperature_override)
 
-    def ask_with_documents(configuration, messages):
+    def stream_with_documents(configuration, messages):
         question = messages[-1]["content"]
         chunks = retrieve_chunks(question, index_folder)
         if debug:
             print_retrieved_chunks(chunks)
-        return answer_from_documents(configuration, question, chunks, history=messages[:-1])
+        events = stream_answer_from_documents(configuration, question, chunks, history=messages[:-1])
+        try:
+            for event in events:
+                yield event
+        finally:
+            events.close()
 
-    run_chat_loop(config, ask_function=ask_with_documents)
+    run_chat_loop(config, stream_function=stream_with_documents)
 
 
 def run_ingest_command(arguments):

@@ -229,3 +229,24 @@ RAG_ANSWER_SCHEMA = {
     },
     "required": ["answerable", "claims"],
 }
+
+
+CHAT_HISTORY_TOKEN_LIMIT = 3000
+CHAT_CONTEXT_TOKEN_LIMIT = 8192
+CHAT_OUTPUT_TOKEN_RESERVE = 2000
+CHAT_MESSAGE_TOKEN_OVERHEAD = 4
+CHAT_SESSION_FOLDER = "sessions"
+CHAT_SESSION_VERSION = 1
+CHAT_SESSION_NAME_PATTERN = r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}"
+CHAT_STREAM_SYSTEM_PROMPT = (
+    "You are Desk, a helpful assistant for Meridian Supply employees. "
+    "Use a clear, concise, professional tone. If you do not know, say so."
+)
+
+CHAT_CLAIMS_ARRAY_PATTERN = r'"claims"\s*:\s*\['
+CHAT_ANSWERABLE_PATTERN = r'^\s*\{\s*"answerable"\s*:\s*true\s*,'
+
+CHAT_USER_PROMPT = "you> "
+CHAT_ASSISTANT_PROMPT = "desk> "
+CHAT_EXIT_COMMAND = "/exit"
+CHAT_HELP = "Desk chat. Commands: /reset, /save <name>, /load <name>, /exit."

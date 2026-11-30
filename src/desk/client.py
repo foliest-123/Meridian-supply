@@ -22,9 +22,13 @@ from desk.constants import (
     OLLAMA_DEFAULT_BASE_URL,
     PROVIDER_AZURE,
     PROVIDER_BEDROCK,
+    PROVIDER_OLLAMA,
     REQUEST_TIMEOUT_SECONDS,
     SYSTEM_PROMPT,
     STRUCTURED_MAXIMUM_OUTPUT_TOKENS,
+    CHAT_CONTEXT_TOKEN_LIMIT,
+    CHAT_OUTPUT_TOKEN_RESERVE,
+    CHAT_STREAM_SYSTEM_PROMPT,
 )
 from desk.errors import ApiError, ConfigError, DeskError, NetworkError
 
@@ -250,13 +254,14 @@ def read_response(config, response_data, latency_seconds):
     return read_ollama_response(response_data, latency_seconds)
 
 
-def send_request(config, prepared_request):
+def send_request(config, prepared_request, stream=False):
     try:
         response = requests.post(
             prepared_request.url,
             headers=prepared_request.headers,
             json=prepared_request.body,
             timeout=REQUEST_TIMEOUT_SECONDS,
+            stream=stream,
         )
     except requests.exceptions.Timeout:
         raise NetworkError(
@@ -316,7 +321,7 @@ def split_structured_messages(messages):
     return {"system": "\n".join(system_parts), "messages": conversation_messages}
 
 
-def ask_structured(config, messages, schema_name, json_schema):
+def build_structured_request(config, messages, schema_name, json_schema):
     message_parts = split_structured_messages(messages)
     if config.provider == PROVIDER_BEDROCK:
         request_body = build_bedrock_request_body(config, message_parts["messages"])
@@ -324,7 +329,7 @@ def ask_structured(config, messages, schema_name, json_schema):
         request_body["system"] = message_parts["system"]
         request_body["max_tokens"] = STRUCTURED_MAXIMUM_OUTPUT_TOKENS
         request_body["output_config"] = {"format": {"type": "json_schema", "schema": json_schema}}
-        return send_bedrock_request(config, request_body)
+        return PreparedRequest("", {}, request_body)
     prepared_request = build_request(config, message_parts["messages"])
     prepared_request.body.pop("temperature", None)
     if config.provider == PROVIDER_AZURE:
@@ -338,4 +343,204 @@ def ask_structured(config, messages, schema_name, json_schema):
         prepared_request.body["format"] = json_schema
         prepared_request.body["options"].pop("temperature", None)
         prepared_request.body["options"]["num_predict"] = MAXIMUM_OUTPUT_TOKENS
+    return prepared_request
+
+
+def ask_structured(config, messages, schema_name, json_schema):
+    prepared_request = build_structured_request(config, messages, schema_name, json_schema)
+    if config.provider == PROVIDER_BEDROCK:
+        return send_bedrock_request(config, prepared_request.body)
     return send_http_request(config, prepared_request)
+
+
+def parse_stream_json(text):
+    try:
+        event = json.loads(text)
+    except ValueError as parse_error:
+        raise DeskError("The server returned an invalid stream event: " + str(parse_error))
+    if not isinstance(event, dict):
+        raise DeskError("The server returned a stream event that was not an object.")
+    return event
+
+
+def read_http_stream(response, provider):
+    response.encoding = "utf-8"
+    data_lines = []
+    for line in response.iter_lines(chunk_size=1, decode_unicode=True):
+        if provider != PROVIDER_AZURE:
+            if line.strip() != "":
+                yield parse_stream_json(line)
+        else:
+            if line == "":
+                if len(data_lines) > 0:
+                    payload = "\n".join(data_lines)
+                    data_lines = []
+                    if payload != "[DONE]":
+                        yield parse_stream_json(payload)
+            elif line.startswith("data:"):
+                data_lines.append(line[5:].lstrip())
+    if len(data_lines) > 0:
+        payload = "\n".join(data_lines)
+        if payload != "[DONE]":
+            yield parse_stream_json(payload)
+
+
+def normalize_http_stream_event(event, provider):
+    if provider != PROVIDER_AZURE:
+        if "error" in event:
+            raise DeskError("Ollama stream failed: " + str(event["error"]))
+        if event.get("done_reason") == "length":
+            raise DeskError("The response reached its output token limit.")
+        normalized = {"text": event.get("message", {}).get("content", "")}
+        if event.get("done") is True:
+            normalized["done"] = True
+            normalized["input_tokens"] = event.get("prompt_eval_count")
+            normalized["output_tokens"] = event.get("eval_count")
+        return normalized
+    event_type = event.get("type")
+    if event_type in ["error", "response.failed", "response.incomplete"]:
+        raise DeskError("Azure stream failed: " + json.dumps(event))
+    if event_type == "response.refusal.delta":
+        raise DeskError("The model refused the request.")
+    if event_type == "response.output_text.delta":
+        return {"text": event.get("delta", "")}
+    if event_type == "response.completed":
+        usage = event.get("response", {}).get("usage", {})
+        return {"done": True, "input_tokens": usage.get("input_tokens"), "output_tokens": usage.get("output_tokens")}
+    return {}
+
+
+def stream_http_request(config, prepared_request):
+    response = send_request(config, prepared_request, stream=True)
+    try:
+        if response.status_code != 200:
+            raise ApiError(read_error_message(response), status_code=response.status_code,
+                           retry_after_seconds=read_retry_after_seconds(response))
+        for event in read_http_stream(response, config.provider):
+            yield normalize_http_stream_event(event, config.provider)
+    except requests.exceptions.RequestException as request_error:
+        raise NetworkError("The response stream was interrupted: " + str(request_error))
+    finally:
+        response.close()
+
+
+def convert_bedrock_stream_event(event):
+    event_type = event.get("type")
+    if event_type == "error":
+        raise DeskError("Bedrock stream failed: " + json.dumps(event))
+    if event_type == "message_start":
+        return {"input_tokens": event.get("message", {}).get("usage", {}).get("input_tokens")}
+    if event_type == "content_block_start":
+        return {"text": event.get("content_block", {}).get("text", "")}
+    if event_type == "content_block_delta":
+        return {"text": event.get("delta", {}).get("text", "")}
+    if event_type == "message_delta":
+        if event.get("delta", {}).get("stop_reason") == "max_tokens":
+            raise DeskError("The response reached its output token limit.")
+        return {"output_tokens": event.get("usage", {}).get("output_tokens")}
+    if event_type == "message_stop":
+        return {"done": True}
+    return {}
+
+
+def stream_bedrock_request(config, request_body):
+    client_settings = BotocoreConfig(
+        region_name=config.aws_region, connect_timeout=REQUEST_TIMEOUT_SECONDS,
+        read_timeout=REQUEST_TIMEOUT_SECONDS, retries={"total_max_attempts": 1},
+    )
+    stream_body = None
+    try:
+        bedrock_client = boto3.client("bedrock-runtime", config=client_settings)
+        response = bedrock_client.invoke_model_with_response_stream(
+            modelId=config.model_name, contentType="application/json",
+            accept="application/json", body=json.dumps(request_body),
+        )
+        stream_body = response["body"]
+        for stream_event in stream_body:
+            if "chunk" not in stream_event:
+                raise DeskError("Bedrock stream failed: " + json.dumps(stream_event))
+            event = parse_stream_json(stream_event["chunk"]["bytes"])
+            yield convert_bedrock_stream_event(event)
+    except NoCredentialsError:
+        raise ConfigError("AWS credentials not found. Configure your AWS credentials or profile.")
+    except ClientError as client_error:
+        raise convert_bedrock_client_error(client_error)
+    except (ConnectTimeoutError, ReadTimeoutError, EndpointConnectionError, ConnectionClosedError) as request_error:
+        raise NetworkError("Bedrock stream was interrupted: " + str(request_error))
+    except BotoCoreError as request_error:
+        raise DeskError("Bedrock stream failed: " + str(request_error))
+    finally:
+        if stream_body is not None:
+            stream_body.close()
+
+
+def collect_stream_result(config, prepared_request):
+    start_time = time.perf_counter()
+    answer_text = ""
+    input_tokens = None
+    output_tokens = None
+    completed = False
+    if config.provider == PROVIDER_BEDROCK:
+        events = stream_bedrock_request(config, prepared_request.body)
+    else:
+        prepared_request.body["stream"] = True
+        events = stream_http_request(config, prepared_request)
+    try:
+        for event in events:
+            delta_text = event.get("text", "")
+            if delta_text != "":
+                answer_text = answer_text + delta_text
+                yield {"type": "text", "text": delta_text}
+            if event.get("input_tokens") is not None:
+                input_tokens = event["input_tokens"]
+            if event.get("output_tokens") is not None:
+                output_tokens = event["output_tokens"]
+            if event.get("done") is True:
+                completed = True
+    finally:
+        events.close()
+    if not completed:
+        raise NetworkError("The response stream ended before completion.")
+    if input_tokens is None or output_tokens is None:
+        raise DeskError("The completed stream did not include token usage.")
+    yield {"type": "result", "result": Result(answer_text, input_tokens, output_tokens, time.perf_counter() - start_time)}
+
+
+def stream_structured(config, messages, schema_name, json_schema):
+    prepared_request = build_structured_request(config, messages, schema_name, json_schema)
+    if config.provider == PROVIDER_OLLAMA:
+        prepared_request.body["options"]["num_ctx"] = CHAT_CONTEXT_TOKEN_LIMIT
+        prepared_request.body["options"]["num_predict"] = CHAT_OUTPUT_TOKEN_RESERVE
+    elif config.provider == PROVIDER_AZURE:
+        prepared_request.body["max_output_tokens"] = CHAT_OUTPUT_TOKEN_RESERVE
+    else:
+        prepared_request.body["max_tokens"] = CHAT_OUTPUT_TOKEN_RESERVE
+    events = collect_stream_result(config, prepared_request)
+    try:
+        for event in events:
+            yield event
+    finally:
+        events.close()
+
+
+def stream_chat(config, messages):
+    prepared_request = None
+    if config.provider == PROVIDER_BEDROCK:
+        body = build_bedrock_request_body(config, messages)
+        body["system"] = CHAT_STREAM_SYSTEM_PROMPT
+        body.pop("temperature", None)
+        prepared_request = PreparedRequest("", {}, body)
+    else:
+        prepared_request = build_request(config, messages)
+        prepared_request.body.pop("temperature", None)
+        if config.provider == PROVIDER_AZURE:
+            prepared_request.body["instructions"] = CHAT_STREAM_SYSTEM_PROMPT
+        else:
+            prepared_request.body["messages"][0]["content"] = CHAT_STREAM_SYSTEM_PROMPT
+            prepared_request.body["options"]["num_ctx"] = CHAT_CONTEXT_TOKEN_LIMIT
+    events = collect_stream_result(config, prepared_request)
+    try:
+        for event in events:
+            yield event
+    finally:
+        events.close()

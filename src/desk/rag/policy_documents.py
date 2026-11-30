@@ -5,7 +5,6 @@ import json
 import os
 import re
 
-import requests
 
 from desk.constants import (
     RAG_CHUNK_TOKENS,
@@ -15,6 +14,7 @@ from desk.constants import (
     RAG_TOKENIZER,
 )
 from desk.errors import ConfigError, DataError
+from desk.tokenization import get_tokenizer
 
 
 def load_policy_documents(input_folder):
@@ -63,24 +63,6 @@ def load_policy_documents(input_folder):
         )
 
     return documents
-
-
-def get_tokenizer():
-    try:
-        import tiktoken
-
-    except ImportError:
-        raise ConfigError('Install dependencies first: pip install -e ".[dev]"')
-
-    try:
-        tokenizer = tiktoken.get_encoding(RAG_TOKENIZER)
-        return tokenizer
-
-    except (OSError, requests.exceptions.RequestException) as error:
-        raise ConfigError(
-            "Could not load the tokenizer vocabulary. First use needs network access: "
-            + str(error)
-        )
 
 
 def split_documents(documents, tokenizer=None):

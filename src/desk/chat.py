@@ -11,13 +11,13 @@ ASSISTANT_PROMPT = "desk> "
 EXIT_COMMAND = "/exit"
 
 
-def run_chat_loop(config, read_input_function=input, ask_function=ask_with_history):
+def run_chat_loop(config, ask_function=ask_with_history):
     conversation = Conversation()
     print("Desk chat. Type " + EXIT_COMMAND + " to quit.")
 
     while True:
         try:
-            user_text = read_input_function(USER_PROMPT)
+            user_text = input(USER_PROMPT)
         except (EOFError, KeyboardInterrupt):
             print()
             break

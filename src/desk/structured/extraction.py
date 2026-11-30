@@ -170,7 +170,7 @@ def calculate_extraction_cost(result_row, config):
     )
 
 
-def extract_email(email, config, ask_function=ask_structured, retry_function=call_with_retry):
+def extract_email(email, config):
     result_row = make_result_row(email, config)
     messages = build_extraction_messages(email)
     provider_schema = make_provider_schema()
@@ -179,14 +179,14 @@ def extract_email(email, config, ask_function=ask_structured, retry_function=cal
     start_time = time.perf_counter()
 
     def make_one_request():
-        return ask_function(config, messages, STRUCTURED_SCHEMA_NAME, provider_schema)
+        return ask_structured(config, messages, STRUCTURED_SCHEMA_NAME, provider_schema)
 
     for attempt_number in range(MAXIMUM_REPAIR_ATTEMPTS + 1):
 
         attempt_record = create_attempt_record()
 
         try:
-            llm_result = retry_function(make_one_request)
+            llm_result = call_with_retry(make_one_request)
 
         except DeskError as error:
             request_error = str(error)

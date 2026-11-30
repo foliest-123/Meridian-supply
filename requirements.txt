@@ -1,2 +1,6 @@
 requests
-boto3pydantic>=2,<3
+boto3
+pydantic>=2,<3
+faiss-cpu>=1.9,<2
+numpy>=1.26,<3
+tiktoken>=0.8,<1

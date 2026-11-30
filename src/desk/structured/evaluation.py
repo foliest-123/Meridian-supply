@@ -44,9 +44,7 @@ def count_line_item_matches(expected_items, actual_items):
     unmatched_actual_items = []
 
     for actual_item in actual_items:
-        unmatched_actual_items.append(
-            create_line_item_key(actual_item)
-        )
+        unmatched_actual_items.append(create_line_item_key(actual_item))
 
     matching_item_count = 0
 

@@ -41,11 +41,8 @@ def calculate_wait_seconds(attempt_number, error):
     return wait_seconds
 
 
-def call_with_retry(function_to_call, sleep_function=time.sleep, notify_function=None):
-    """Call function_to_call, retrying temporary failures up to MAXIMUM_ATTEMPTS times.
-
-    sleep_function and notify_function can be replaced, which keeps tests fast.
-    """
+def call_with_retry(function_to_call, notify_function=None):
+    """Retry temporary failures up to MAXIMUM_ATTEMPTS times."""
     last_error = None
 
     for attempt_number in range(1, MAXIMUM_ATTEMPTS + 1):
@@ -60,7 +57,7 @@ def call_with_retry(function_to_call, sleep_function=time.sleep, notify_function
                 wait_seconds = calculate_wait_seconds(attempt_number, caught_error)
                 if notify_function is not None:
                     notify_function(attempt_number, wait_seconds, caught_error)
-                sleep_function(wait_seconds)
+                time.sleep(wait_seconds)
 
     raise RetryExhaustedError(
         "Giving up after " + str(MAXIMUM_ATTEMPTS) + " attempts. Last error: " + str(last_error)

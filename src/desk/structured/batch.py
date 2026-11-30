@@ -153,7 +153,7 @@ def create_review_row(row, email):
     return review_row
 
 
-def run_batch(emails, config, output_path, extract_function=extract_email, progress_function=None):
+def run_batch(emails, config, output_path, progress_function=None):
     output_folder, review_path = validate_batch_output_path(output_path)
 
     counts = {
@@ -169,7 +169,7 @@ def run_batch(emails, config, output_path, extract_function=extract_email, progr
             with open(review_path, "w", encoding="utf-8") as review_file:
 
                 for email in emails:
-                    row = extract_function(email, config)
+                    row = extract_email(email, config)
 
                     write_json_line(output_file, row)
                     counts[row["status"]] += 1

@@ -19,7 +19,8 @@ class ChatTests(unittest.TestCase):
         output = io.StringIO()
         errors = io.StringIO()
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
-            run_chat_loop(self.configuration, Mock(side_effect=inputs), request)
+            with patch("builtins.input", side_effect=inputs):
+                run_chat_loop(self.configuration, ask_function=request)
         return output.getvalue(), errors.getvalue()
 
     def test_history_contains_previous_questions_and_answers(self):
@@ -62,7 +63,9 @@ class ChatTests(unittest.TestCase):
         load_configuration.assert_called_once_with(
             model_override="test-model", provider_override=None, temperature_override=None
         )
-        chat_loop.assert_called_once_with(self.configuration)
+        chat_loop.assert_called_once()
+        self.assertIs(chat_loop.call_args.args[0], self.configuration)
+        self.assertTrue(callable(chat_loop.call_args.kwargs["ask_function"]))
 
     def test_ask_still_sends_only_one_question(self):
         with patch("desk.client.ask_with_history", return_value=self.result) as request:

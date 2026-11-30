@@ -1,0 +1,92 @@
+[
+  {
+    "id": "standard_returns",
+    "question": "What is the standard return window and restocking fee now?",
+    "expected_chunks": [
+      "returns.md#1",
+      "returns-2026-update.md#1"
+    ]
+  },
+  {
+    "id": "historical_returns",
+    "question": "What was the standard return window before July 2026, and what changed?",
+    "expected_chunks": [
+      "returns.md#1",
+      "returns-2026-update.md#1"
+    ]
+  },
+  {
+    "id": "bulk_table",
+    "question": "What discount applies to 20 to 49 units of one SKU?",
+    "expected_chunks": [
+      "bulk-pricing.md#1"
+    ]
+  },
+  {
+    "id": "service_table",
+    "question": "What is the target response time for a safety or compliance issue?",
+    "expected_chunks": [
+      "service-levels.md#1"
+    ]
+  },
+  {
+    "id": "refund_approval",
+    "question": "Who must approve a refund above $500?",
+    "expected_chunks": [
+      "refund-approval.md#1"
+    ]
+  },
+  {
+    "id": "hazardous_air",
+    "question": "Can we promise air shipment of hazardous goods to Canada?",
+    "expected_chunks": [
+      "hazardous-goods.md#1"
+    ]
+  },
+  {
+    "id": "credit_terms",
+    "question": "Can a new customer receive Net 30 terms without approval?",
+    "expected_chunks": [
+      "credit-terms.md#1"
+    ]
+  },
+  {
+    "id": "cancellation",
+    "question": "Can an order be cancelled after warehouse picking?",
+    "expected_chunks": [
+      "order-cancellation.md#1"
+    ]
+  },
+  {
+    "id": "warranty",
+    "question": "What is the standard warranty duration and what does a claim require?",
+    "expected_chunks": [
+      "warranty.md#1"
+    ]
+  },
+  {
+    "id": "damage",
+    "question": "How soon must visible delivery damage be reported?",
+    "expected_chunks": [
+      "damaged-deliveries.md#1"
+    ]
+  },
+  {
+    "id": "exact_sku",
+    "question": "What are the specifications for MS-VLV-0200?",
+    "expected_chunks": []
+  },
+  {
+    "id": "outside_scope",
+    "question": "What is the capital of France?",
+    "expected_chunks": []
+  },
+  {
+    "id": "vague_followup",
+    "question": "what about for bulk?",
+    "expected_chunks": [
+      "returns-2026-update.md#1"
+    ],
+    "conversation_context": "Previous user question: What is the return window for unused parts? Interpret bulk as bulk returns."
+  }
+]

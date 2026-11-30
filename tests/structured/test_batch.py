@@ -1,6 +1,6 @@
 import json
 import os
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -33,7 +33,8 @@ def test_batch_writes_review_and_verifies(tmp_path, good_order):
     failed_row["attempts"] = [{"raw_output": "broken"}]
     request = Mock(side_effect=[valid_row, failed_row])
     output_path = os.path.join(str(tmp_path), "results.jsonl")
-    counts = run_batch([email, failed_email], configuration, output_path, extract_function=request)
+    with patch('desk.structured.batch.extract_email', request):
+        counts = run_batch([email, failed_email], configuration, output_path)
     assert counts["needs_review"] == 1
     rows = read_jsonl(output_path)
     assert verify_results(rows) == 2

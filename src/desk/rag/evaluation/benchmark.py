@@ -208,15 +208,18 @@ def run_benchmark(questions_path, input_folder, index_folder, output_folder, con
     query_texts = []
     for question in golden["questions"]:
         query = question["question"]
+        
         if profile is not None and profile["rewrite"]:
             try:
                 rewritten = rewrite_query(query, question.get("history", []))
                 query = rewritten["query"]
+        
                 if rewritten["helper"] is not None:
                     warmup_helpers.append(rewritten["helper"])
             except DeskError as rewrite_error:
                 warmup_errors.append({"id": question["id"], "error": str(rewrite_error)})
         query_texts.append(query)
+    
     settings = stored_index["manifest"]["settings"]
     cached_embeddings(query_texts, settings["embedding_model"], settings["embedding_url"])
     warmup = {"seconds": time.perf_counter() - warmup_start, "helpers": warmup_helpers, "errors": warmup_errors}
@@ -225,11 +228,7 @@ def run_benchmark(questions_path, input_folder, index_folder, output_folder, con
     total_questions = len(golden["questions"])
 
     for question in golden["questions"]:
-        row_path = os.path.join(
-            output_folder,
-            "questions",
-            question["id"] + ".json"
-        )
+        row_path = os.path.join(output_folder, "questions", question["id"] + ".json")
 
         row = None
 
@@ -241,26 +240,11 @@ def run_benchmark(questions_path, input_folder, index_folder, output_folder, con
 
         if row is None:
             if progress_function is not None:
-                progress_function(
-                    question["id"],
-                    len(rows) + 1,
-                    total_questions,
-                    None
-                )
+                progress_function(question["id"], len(rows) + 1, total_questions, None)
 
-            expected_ids = materialize_relevance(
-                question,
-                stored_index["chunks"],
-                documents
-            )
+            expected_ids = materialize_relevance(question, stored_index["chunks"], documents)
 
-            row = benchmark_question(
-                question,
-                expected_ids,
-                index_folder,
-                profile,
-                config
-            )
+            row = benchmark_question(question, expected_ids, index_folder, profile, config)
 
             row["benchmark_fingerprint"] = fingerprint
 
@@ -269,12 +253,7 @@ def run_benchmark(questions_path, input_folder, index_folder, output_folder, con
         rows.append(row)
 
         if progress_function is not None:
-            progress_function(
-                question["id"],
-                len(rows),
-                total_questions,
-                row
-            )
+            progress_function(question["id"], len(rows), total_questions, row)
 
     report = {
         "version": 2,

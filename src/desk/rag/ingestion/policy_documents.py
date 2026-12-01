@@ -25,7 +25,9 @@ def load_policy_documents(input_folder):
             folder_names.sort()
 
             for file_name in sorted(file_names):
-                if not file_name.lower().endswith(".md"):
+                lower_filename = file_name.lower()
+                allowed_file_extenstions = (".md")
+                if not lower_filename.endswith(allowed_file_extenstions):
                     continue
 
                 file_path = os.path.join(folder_path, file_name)

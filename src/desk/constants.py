@@ -37,7 +37,7 @@ PROVIDERS_REQUIRING_API_KEY = [PROVIDER_AZURE]
 PROVIDERS_REQUIRING_BASE_URL = [PROVIDER_AZURE]
 
 DEFAULT_MODELS = {
-    PROVIDER_OLLAMA: "llama3.2",
+    PROVIDER_OLLAMA: "gemma3:latest",
     PROVIDER_BEDROCK: "global.anthropic.claude-sonnet-5-5",
     PROVIDER_AZURE: "gpt-6.2-sol",
 }
@@ -282,3 +282,11 @@ RAG_EXACT_SKU_PATTERN = r"(?<![\w-])0\d{3}(?![\w-])"
 RAG_RERANK_INPUT_TOKEN_LIMIT = 4000
 
 RAG_BENCHMARK_REQUEST_TIMEOUT_SECONDS = 600
+
+REWRITE_INSTRUCTION = (
+        "Rewrite the latest user question as one standalone search query using conversation history. "
+        "Do not answer it. Resolve pronouns and ordered references such as the second one. Preserve "
+        "exact identifiers including leading zeros, all relevant numbers, negation and dates. "
+        "Do not switch topics: bulk after a returns question means bulk returns, not bulk pricing. "
+        "Never invent a product identifier or an unstated fact. Return only the search query in query."
+    )

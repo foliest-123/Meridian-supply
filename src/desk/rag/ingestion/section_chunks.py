@@ -19,23 +19,30 @@ def section_ranges(text):
     position = 0
     section_start = 0
     section_name = "General"
+    
     for line in text.splitlines(keepends=True):
         match = re.match(r"^(#{1,6})\s+(.+)", line)
+        
         if match is not None:
             if position > section_start:
                 sections.append({"start": section_start, "end": position, "section": section_name})
             level = len(match.group(1))
+            
             while len(headings) > 0 and headings[-1]["level"] >= level:
                 headings.pop()
             headings.append({"level": level, "name": match.group(2).strip()})
             heading_names = []
+            
             for heading in headings:
                 heading_names.append(heading["name"])
             section_name = " / ".join(heading_names)
             section_start = position
+        
         position = position + len(line)
+   
     if position > section_start:
         sections.append({"start": section_start, "end": position, "section": section_name})
+
     return sections
 
 
@@ -44,16 +51,20 @@ def paragraph_blocks(text, start, end):
     position = start
     block_start = start
     table_mode = False
+    
     for line in text[start:end].splitlines(keepends=True):
         is_table = line.lstrip().startswith("|")
         if is_table != table_mode and position > block_start:
             blocks.append({"start": block_start, "end": position})
             block_start = position
+        
         position = position + len(line)
+        
         if not is_table and line.strip() == "":
             blocks.append({"start": block_start, "end": position})
             block_start = position
         table_mode = is_table
+    
     if position > block_start:
         blocks.append({"start": block_start, "end": position})
     return blocks
@@ -79,21 +90,43 @@ def make_context_chunk(document, start, end, section, number, structured):
 
 
 def split_structured_documents(documents):
+    """
+    Splits documents into smaller chunks while preserving headings and paragraph structure.
+    Groups related paragraphs based on the token limit and adds document context to each chunk.
+    """
+    
     chunks = []
+
     for document in documents:
         chunk_number = 1
+    
         for section in section_ranges(document["text"]):
+            
             blocks = paragraph_blocks(document["text"], section["start"], section["end"])
+
             group_start = section["start"]
             group_end = group_start
+        
             for block in blocks:
+
                 candidate_text = document["text"][group_start:block["end"]]
+            
                 if group_end > group_start and count_text_tokens(candidate_text) > RAG_CHUNK_TOKENS:
-                    chunks.append(make_context_chunk(document, group_start, group_end, section["section"], chunk_number, True))
+                
+                    chunks.append(make_context_chunk(document, group_start, group_end,
+                                           section["section"], chunk_number, True))
+
                     chunk_number = chunk_number + 1
+                
                     group_start = block["start"]
+
                 group_end = block["end"]
+        
             if group_end > group_start:
-                chunks.append(make_context_chunk(document, group_start, group_end, section["section"], chunk_number, True))
+                chunks.append(
+                    make_context_chunk(document, group_start, group_end,
+                                       section["section"], chunk_number, True))
+
                 chunk_number = chunk_number + 1
+
     return chunks

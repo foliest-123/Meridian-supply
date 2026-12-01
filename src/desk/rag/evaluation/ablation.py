@@ -2,11 +2,9 @@ import datetime
 import os
 import random
 
-from desk.constants import (
-    OLLAMA_DEFAULT_BASE_URL, RAG_DEFAULT_EMBEDDING_MODEL, RAG_GOLDEN_COUNT,
-    RAG_MANUAL_REVIEW_COUNT, RAG_RANDOM_SEED, RAG_RECALL_TARGET,
-    RAG_SELECTED_PROFILE_FILE, RAG_TECHNIQUE_ORDER,
-)
+from desk.constants import OLLAMA_DEFAULT_BASE_URL, RAG_DEFAULT_EMBEDDING_MODEL, RAG_GOLDEN_COUNT,\
+                            RAG_MANUAL_REVIEW_COUNT, RAG_RANDOM_SEED, RAG_RECALL_TARGET, \
+                            RAG_SELECTED_PROFILE_FILE, RAG_TECHNIQUE_ORDER
 from desk.errors import DataError
 from desk.rag.shared.artifacts import baseline_profile, content_hash, read_json, write_json
 from desk.rag.evaluation.benchmark import run_benchmark
@@ -100,50 +98,97 @@ def write_manual_review(output_folder, baseline_report, final_report):
 
 def run_ablation(questions_path, input_folder, output_folder, config, progress_function=None):
     golden = load_golden(questions_path, load_corpus(input_folder))
+
     if len(golden["questions"]) != RAG_GOLDEN_COUNT:
         raise DataError("Ablation requires exactly 40 frozen golden questions")
+
     os.makedirs(output_folder, exist_ok=True)
+
     accepted_profile = baseline_profile()
     stages = []
     baseline_report = None
     accepted_report = None
+
     stage_names = ["baseline"] + RAG_TECHNIQUE_ORDER
+
     for stage_name in stage_names:
         profile = dict(accepted_profile)
+
         if stage_name != "baseline":
             profile[stage_name] = True
+
         index_name = "fixed"
+
         if profile["structure"]:
             index_name = "structured"
+
         index_folder = os.path.join(output_folder, "indices", index_name)
+
         index_profile = baseline_profile()
         index_profile["structure"] = profile["structure"]
-        ingest_documents(input_folder, index_folder, RAG_DEFAULT_EMBEDDING_MODEL, OLLAMA_DEFAULT_BASE_URL, profile=index_profile)
+
+        ingest_documents(input_folder, index_folder, RAG_DEFAULT_EMBEDDING_MODEL,
+                         OLLAMA_DEFAULT_BASE_URL, profile=index_profile)
+
         stage_folder = os.path.join(output_folder, stage_name)
-        report = run_benchmark(questions_path, input_folder, index_folder, stage_folder, config, profile, progress_function)
+
+        report = run_benchmark(questions_path, input_folder, index_folder, stage_folder,
+                               config, profile, progress_function)
+
         decision = {"accept": True, "reason": "baseline measurement"}
+
         if accepted_report is not None:
             decision = is_improvement(report["summary"], accepted_report["summary"])
+
         if baseline_report is None:
             baseline_report = report
+
         if decision["accept"]:
             accepted_profile = profile
             accepted_report = report
-        stage = {"name": stage_name, "profile": profile, "summary": report["summary"],
-                 "accepted": decision["accept"], "decision": decision["reason"], "report_fingerprint": report["fingerprint"]}
+
+        stage = {
+            "name": stage_name,
+            "profile": profile,
+            "summary": report["summary"],
+            "accepted": decision["accept"],
+            "decision": decision["reason"],
+            "report_fingerprint": report["fingerprint"]
+        }
+
         stages.append(stage)
+
         write_ablation_table(output_folder, stages)
-        write_json(os.path.join(output_folder, "progress.json"), {"stage_completed": stage_name, "selected_profile": accepted_profile})
-    summary = {"profile": accepted_profile, "summary": accepted_report["summary"],
-               "golden_fingerprint": golden["fingerprint"], "date": datetime.date.today().isoformat(),
-               "target_met": accepted_report["summary"]["recall_at_5"] >= RAG_RECALL_TARGET,
-               "manual_review": "pending", "judge_bias": "Gemma also generates benchmark answers by default"}
+
+        write_json(
+            os.path.join(output_folder, "progress.json"),
+            {
+                "stage_completed": stage_name,
+                "selected_profile": accepted_profile
+            }
+        )
+
+    summary = {
+        "profile": accepted_profile,
+        "summary": accepted_report["summary"],
+        "golden_fingerprint": golden["fingerprint"],
+        "date": datetime.date.today().isoformat(),
+        "target_met": accepted_report["summary"]["recall_at_5"] >= RAG_RECALL_TARGET,
+        "manual_review": "pending",
+        "judge_bias": "Gemma also generates benchmark answers by default"
+    }
+
     summary["deployment_ready"] = (
         accepted_report["summary"]["errors"] == 0
         and accepted_report["summary"]["questions"] == RAG_GOLDEN_COUNT
     )
-    summary["manual_spot_check"] = write_manual_review(output_folder, baseline_report, accepted_report)
+
+    summary["manual_spot_check"] = write_manual_review(output_folder, baseline_report,
+                                                       accepted_report)
+
     write_json(os.path.join(output_folder, "selected.json"), summary)
+
     if summary["deployment_ready"]:
         write_json(RAG_SELECTED_PROFILE_FILE, summary)
+
     return {"selected": summary, "stages": stages}

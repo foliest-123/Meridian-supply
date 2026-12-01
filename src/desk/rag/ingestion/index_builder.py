@@ -23,13 +23,17 @@ def load_corpus(input_folder):
 def selected_profile():
     if not os.path.exists(RAG_SELECTED_PROFILE_FILE):
         return baseline_profile()
+    
     profile = read_json(RAG_SELECTED_PROFILE_FILE)["profile"]
     required = baseline_profile()
+    
     if not isinstance(profile, dict) or set(profile) != set(required):
         raise DataError("Selected retrieval profile has invalid technique names")
+    
     for value in profile.values():
         if not isinstance(value, bool):
             raise DataError("Selected retrieval profile values must be true or false")
+    
     return profile
 
 
@@ -53,30 +57,60 @@ def fixed_chunks_with_provenance(documents):
 def ingest_documents(input_folder, index_folder, model_name, base_url, force=False, profile=None):
     if profile is None:
         profile = selected_profile()
+
     documents = load_corpus(input_folder)
+
     settings = {
-        "version": RAG_INDEX_VERSION, "embedding_model": model_name, "embedding_url": base_url.rstrip("/"),
+        "version": RAG_INDEX_VERSION,
+        "embedding_model": model_name,
+        "embedding_url": base_url.rstrip("/"),
         "embedding_digest": ollama_model_digest(model_name, base_url),
-        "chunk_tokens": RAG_CHUNK_TOKENS, "overlap_tokens": RAG_OVERLAP_TOKENS,
-        "tokenizer": RAG_TOKENIZER, "profile": dict(profile),
+        "chunk_tokens": RAG_CHUNK_TOKENS,
+        "overlap_tokens": RAG_OVERLAP_TOKENS,
+        "tokenizer": RAG_TOKENIZER,
+        "profile": dict(profile)
     }
+
     fingerprint = document_fingerprint(documents, settings)
     previous_manifest = read_manifest(index_folder)
-    if not force and previous_manifest is not None and previous_manifest["fingerprint"] == fingerprint:
+
+    is_document_inchanged = previous_manifest["fingerprint"] == fingerprint
+    
+    if not force and previous_manifest is not None and is_document_inchanged:
         stored_index = load_index(index_folder)
-        return {"status": "unchanged", "documents": len(documents), "chunks": len(stored_index["chunks"])}
+
+        return {
+            "status": "unchanged",
+            "documents": len(documents),
+            "chunks": len(stored_index["chunks"])
+        }
+
     if profile["structure"]:
+        #Split based on headings, sections, para, token limit
         chunks = split_structured_documents(documents)
     else:
+        #Splits based on predefined fixed token limit
         chunks = fixed_chunks_with_provenance(documents)
+
     texts = []
+
     for chunk in chunks:
         texts.append(chunk["source"] + "\n" + chunk["text"])
+
     vectors = cached_embeddings(texts, model_name, base_url)
+
     save_index(index_folder, chunks, vectors, fingerprint, settings)
+
     if previous_manifest is not None:
         for key in ["index_file", "chunks_file"]:
             old_path = index_file_path(index_folder, previous_manifest[key])
+
             if os.path.exists(old_path):
                 os.remove(old_path)
-    return {"status": "indexed", "documents": len(documents), "chunks": len(chunks)}
+
+    return {
+        "status": "indexed",
+        "documents": len(documents),
+        "chunks": len(chunks)
+    }
+

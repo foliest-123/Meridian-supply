@@ -2,9 +2,9 @@ import os
 
 from desk.constants import (
     RAG_CATALOG_FILE, RAG_CHUNK_TOKENS, RAG_INDEX_VERSION, RAG_OVERLAP_TOKENS,
-    RAG_SELECTED_PROFILE_FILE, RAG_TOKENIZER,
+    RAG_TOKENIZER,
 )
-from desk.rag.shared.artifacts import baseline_profile, read_json
+from desk.rag.shared.artifacts import default_profile
 from desk.rag.ingestion.catalog_documents import load_catalog_documents
 from desk.rag.ingestion.policy_documents import document_fingerprint, load_policy_documents, split_documents
 from desk.rag.ingestion.section_chunks import make_context_chunk, split_structured_documents
@@ -18,23 +18,6 @@ def load_corpus(input_folder):
     documents = load_policy_documents(input_folder)
     documents.extend(load_catalog_documents(RAG_CATALOG_FILE))
     return documents
-
-
-def selected_profile():
-    if not os.path.exists(RAG_SELECTED_PROFILE_FILE):
-        return baseline_profile()
-    
-    profile = read_json(RAG_SELECTED_PROFILE_FILE)["profile"]
-    required = baseline_profile()
-    
-    if not isinstance(profile, dict) or set(profile) != set(required):
-        raise DataError("Selected retrieval profile has invalid technique names")
-    
-    for value in profile.values():
-        if not isinstance(value, bool):
-            raise DataError("Selected retrieval profile values must be true or false")
-    
-    return profile
 
 
 def fixed_chunks_with_provenance(documents):
@@ -56,7 +39,7 @@ def fixed_chunks_with_provenance(documents):
 
 def ingest_documents(input_folder, index_folder, model_name, base_url, force=False, profile=None):
     if profile is None:
-        profile = selected_profile()
+        profile = default_profile()
 
     documents = load_corpus(input_folder)
 
@@ -74,9 +57,7 @@ def ingest_documents(input_folder, index_folder, model_name, base_url, force=Fal
     fingerprint = document_fingerprint(documents, settings)
     previous_manifest = read_manifest(index_folder)
 
-    is_document_inchanged = previous_manifest["fingerprint"] == fingerprint
-    
-    if not force and previous_manifest is not None and is_document_inchanged:
+    if not force and previous_manifest is not None and previous_manifest["fingerprint"] == fingerprint:
         stored_index = load_index(index_folder)
 
         return {

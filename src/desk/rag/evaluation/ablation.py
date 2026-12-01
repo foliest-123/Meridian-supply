@@ -4,7 +4,7 @@ import random
 
 from desk.constants import OLLAMA_DEFAULT_BASE_URL, RAG_DEFAULT_EMBEDDING_MODEL, RAG_GOLDEN_COUNT,\
                             RAG_MANUAL_REVIEW_COUNT, RAG_RANDOM_SEED, RAG_RECALL_TARGET, \
-                            RAG_SELECTED_PROFILE_FILE, RAG_TECHNIQUE_ORDER
+                            RAG_TECHNIQUE_ORDER
 from desk.errors import DataError
 from desk.rag.shared.artifacts import baseline_profile, content_hash, read_json, write_json
 from desk.rag.evaluation.benchmark import run_benchmark
@@ -187,8 +187,5 @@ def run_ablation(questions_path, input_folder, output_folder, config, progress_f
                                                        accepted_report)
 
     write_json(os.path.join(output_folder, "selected.json"), summary)
-
-    if summary["deployment_ready"]:
-        write_json(RAG_SELECTED_PROFILE_FILE, summary)
 
     return {"selected": summary, "stages": stages}

@@ -4,32 +4,13 @@ import time
 import boto3
 import requests
 from botocore.config import Config as BotocoreConfig
-from botocore.exceptions import (
-    BotoCoreError,
-    ClientError,
-    ConnectTimeoutError,
-    ConnectionClosedError,
-    EndpointConnectionError,
-    NoCredentialsError,
-    ReadTimeoutError,
-)
+from botocore.exceptions import BotoCoreError, ClientError, ConnectTimeoutError, \
+                                ConnectionClosedError, EndpointConnectionError, \
+                                NoCredentialsError, ReadTimeoutError
 
-from desk.constants import (
-    AZURE_RESPONSES_PATH,
-    BEDROCK_ANTHROPIC_VERSION,
-    MAXIMUM_OUTPUT_TOKENS,
-    OLLAMA_CHAT_PATH,
-    OLLAMA_DEFAULT_BASE_URL,
-    PROVIDER_AZURE,
-    PROVIDER_BEDROCK,
-    PROVIDER_OLLAMA,
-    REQUEST_TIMEOUT_SECONDS,
-    SYSTEM_PROMPT,
-    STRUCTURED_MAXIMUM_OUTPUT_TOKENS,
-    CHAT_CONTEXT_TOKEN_LIMIT,
-    CHAT_OUTPUT_TOKEN_RESERVE,
-    CHAT_STREAM_SYSTEM_PROMPT,
-)
+from desk.config import Config
+from desk.constants import *
+ 
 from desk.errors import ApiError, ConfigError, DeskError, NetworkError
 
 
@@ -549,8 +530,6 @@ def stream_chat(config, messages):
 
 
 def ask_rag_helper(model_name, messages, schema_name, json_schema):
-    from desk.config import Config
-    from desk.constants import RAG_HELPER_BASE_URL, RAG_HELPER_CONTEXT_TOKENS, RAG_HELPER_OUTPUT_TOKENS, RAG_BENCHMARK_REQUEST_TIMEOUT_SECONDS
     configuration = Config(PROVIDER_OLLAMA, model_name, base_url=RAG_HELPER_BASE_URL)
     configuration.request_timeout_seconds = RAG_BENCHMARK_REQUEST_TIMEOUT_SECONDS
     request = build_structured_request(configuration, messages, schema_name, json_schema)

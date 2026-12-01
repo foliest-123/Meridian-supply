@@ -3,7 +3,7 @@ import time
 
 from desk.constants import RAG_CANDIDATE_COUNT, RAG_EXACT_SKU_PATTERN, RAG_TOP_CHUNKS
 from desk.errors import ConfigError, DataError, DeskError
-from desk.rag.shared.artifacts import baseline_profile
+from desk.rag.shared.artifacts import default_profile
 from desk.rag.retrieval.candidate_reranking import rerank_candidates
 from desk.rag.retrieval.date_filtering import prefer_current_versions
 from desk.rag.retrieval.keyword_search import reciprocal_rank_fusion, score_keywords
@@ -40,7 +40,7 @@ def requested_identifiers(question):
 
 
 
-def retrieve_with_details(question, index_folder, history=None, profile=None):
+def retrieve_with_details(question, index_folder, history=None, profile=None, rerank=False):
     if question.strip() == "":
         raise DataError("Question must not be empty")
 
@@ -53,7 +53,7 @@ def retrieve_with_details(question, index_folder, history=None, profile=None):
         raise ConfigError("The index predates catalog/provenance support. Run desk ingest.")
 
     if profile is None:
-        profile = settings.get("profile", baseline_profile())
+        profile = default_profile(rerank=rerank)
 
     if history is None:
         history = []
@@ -67,7 +67,7 @@ def retrieve_with_details(question, index_folder, history=None, profile=None):
         "metadata": []
     }
 
-    if profile["rewrite"]:
+    if profile["rewrite"] and len(history) > 0:
         try:
             rewritten = rewrite_query(question, history)
             trace["query"] = rewritten["query"]
@@ -141,7 +141,14 @@ def retrieve_with_details(question, index_folder, history=None, profile=None):
         except DeskError as helper_error:
             trace["errors"].append("Rerank fallback: " + str(helper_error))
 
-    if profile["metadata"]:
+    has_effective_dates = False
+
+    for candidate in candidates:
+        if candidate.get("effective_date") is not None:
+            has_effective_dates = True
+            break
+
+    if profile["metadata"] and has_effective_dates:
         filtered = prefer_current_versions(candidates, stored_index["chunks"], query)
         candidates = filtered["chunks"]
         trace["metadata"] = filtered["decisions"]

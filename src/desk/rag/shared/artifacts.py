@@ -50,6 +50,16 @@ def write_json(file_path, value):
             os.remove(temporary_path)
 
 
+def default_profile(rerank=False):
+    return {
+        "structure": True,
+        "hybrid": True,
+        "rerank": rerank,
+        "rewrite": True,
+        "metadata": True
+    }
+
+
 def baseline_profile():
     profile = {
         "structure": False,

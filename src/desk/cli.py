@@ -23,7 +23,7 @@ from desk.rag.retrieval.search_pipeline import retrieve_with_details
 from desk.rag.retrieval.vector_store import load_index
 from desk.constants import RAG_ABLATION_FOLDER, RAG_GOLDEN_FILE, RAG_HELPER_MODEL, RAG_BENCHMARK_REQUEST_TIMEOUT_SECONDS
 from desk.rag.evaluation.ablation import run_ablation
-from desk.rag.shared.artifacts import write_json
+from desk.rag.shared.artifacts import default_profile, write_json
 from desk.rag.evaluation.benchmark import run_benchmark
 
 
@@ -42,6 +42,7 @@ def add_model_options(command_parser):
 
 def add_retrieval_options(command_parser):
     command_parser.add_argument("--index", default=RAG_DEFAULT_INDEX_FOLDER)
+    command_parser.add_argument("--rerank", action="store_true", help="Use an LLM to rerank retrieved chunks")
     command_parser.add_argument("--debug", action="store_true", help="Print retrieved chunks and cosine scores to stderr")
 
 
@@ -124,11 +125,11 @@ def print_retrieved_chunks(chunks):
 
 
 def run_ask_command(question_text, model_override, provider_override, temperature_override,
-                    index_folder=RAG_DEFAULT_INDEX_FOLDER, debug=False):
+                    index_folder=RAG_DEFAULT_INDEX_FOLDER, debug=False, rerank=False):
     config = load_config(model_override=model_override, provider_override=provider_override,
                          temperature_override=temperature_override)
 
-    retrieval = retrieve_with_details(question_text, index_folder)
+    retrieval = retrieve_with_details(question_text, index_folder, rerank=rerank)
     chunks = retrieval["chunks"]
 
     if debug:
@@ -141,13 +142,13 @@ def run_ask_command(question_text, model_override, provider_override, temperatur
 
 
 def run_chat_command(model_override, provider_override, temperature_override,
-                     index_folder=RAG_DEFAULT_INDEX_FOLDER, debug=False):
+                     index_folder=RAG_DEFAULT_INDEX_FOLDER, debug=False, rerank=False):
     config = load_config(model_override=model_override, provider_override=provider_override,
                          temperature_override=temperature_override)
 
     def stream_with_documents(configuration, messages):
         question = messages[-1]["content"]
-        retrieval = retrieve_with_details(question, index_folder, history=messages[:-1])
+        retrieval = retrieve_with_details(question, index_folder, history=messages[:-1], rerank=rerank)
         chunks = retrieval["chunks"]
         if debug:
             print("Retrieval trace: " + json.dumps(retrieval["trace"], ensure_ascii=False), file=sys.stderr)
@@ -191,7 +192,8 @@ def print_benchmark_progress(question_id, completed, total, row):
 
 def run_retrieval_evaluation(arguments):
     stored_index = load_index(arguments.index)
-    profile = stored_index["manifest"]["settings"].get("profile")
+    profile = default_profile()
+    profile["structure"] = stored_index["manifest"]["settings"]["profile"]["structure"]
     output_folder = os.path.dirname(os.path.abspath(arguments.output))
     report = run_benchmark(arguments.questions, arguments.input, arguments.index, output_folder,
                            benchmark_configuration(arguments), profile, print_benchmark_progress)
@@ -206,12 +208,7 @@ def run_ablation_command(arguments):
     print(json.dumps(result["selected"], indent=2))
     print("Ablation table: " + os.path.join(arguments.output_dir, "ablation.md"))
     selected = result["selected"]
-    if selected["deployment_ready"]:
-        ingest_documents(arguments.input, RAG_DEFAULT_INDEX_FOLDER,
-                         RAG_DEFAULT_EMBEDDING_MODEL, OLLAMA_DEFAULT_BASE_URL, profile=selected["profile"])
-        print("Selected measured profile deployed to the default index.")
-    else:
-        print("Evaluation is incomplete or contains errors; the active profile and default index were not replaced.")
+    print("Ablation is measurement-only. Normal Ask and Chat settings were not changed.")
     if not selected["target_met"]:
         print("Recall@5 target 0.85 was not reached. See the ablation report; do not mark this target complete.")
     print("Human review file: " + selected["manual_spot_check"])
@@ -292,12 +289,12 @@ def main():
         if parsed_arguments.command == "ask":
             run_ask_command(parsed_arguments.question, parsed_arguments.model,
                             parsed_arguments.provider, parsed_arguments.temperature,
-                            parsed_arguments.index, parsed_arguments.debug)
+                            parsed_arguments.index, parsed_arguments.debug, parsed_arguments.rerank)
 
         if parsed_arguments.command == "chat":
             run_chat_command(parsed_arguments.model, parsed_arguments.provider,
                              parsed_arguments.temperature, parsed_arguments.index,
-                             parsed_arguments.debug)
+                             parsed_arguments.debug, parsed_arguments.rerank)
 
     except (EOFError, KeyboardInterrupt):
         print("\nCancelled.", file=sys.stderr)

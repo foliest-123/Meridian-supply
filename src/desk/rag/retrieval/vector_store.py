@@ -2,22 +2,10 @@
 import json
 import os
 import uuid
+import faiss
+import numpy
 
 from desk.errors import ConfigError, DataError
-
-
-def load_vector_libraries():
-    try:
-        import faiss
-        import numpy
-
-    except ImportError:
-        raise ConfigError('Install vector dependencies first: pip install -e ".[dev]"')
-
-    return {
-        "faiss": faiss,
-        "numpy": numpy
-    }
 
 
 def read_manifest(index_folder):
@@ -47,11 +35,6 @@ def index_file_path(index_folder, file_name):
 
 
 def save_index(index_folder, chunks, vectors, fingerprint, settings):
-    libraries = load_vector_libraries()
-
-    faiss = libraries["faiss"]
-    numpy = libraries["numpy"]
-
     matrix = numpy.asarray(vectors, dtype="float32")
     faiss.normalize_L2(matrix)
 
@@ -106,9 +89,6 @@ def load_index(index_folder):
     if manifest is None:
         raise ConfigError("No policy index found. Run desk ingest first.")
 
-    libraries = load_vector_libraries()
-    faiss = libraries["faiss"]
-
     try:
         index_path = index_file_path(index_folder, manifest["index_file"])
         chunks_path = index_file_path(index_folder, manifest["chunks_file"])
@@ -141,11 +121,6 @@ def load_index(index_folder):
 
 
 def search_index(stored_index, query_vector, top_count):
-    libraries = load_vector_libraries()
-
-    faiss = libraries["faiss"]
-    numpy = libraries["numpy"]
-
     vector_index = stored_index["index"]
     chunks = stored_index["chunks"]
 

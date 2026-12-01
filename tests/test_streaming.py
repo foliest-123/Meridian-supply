@@ -6,7 +6,7 @@ import pytest
 from desk.client import Result, stream_structured
 from desk.config import Config
 from desk.errors import NetworkError
-from desk.rag.grounded_answers import build_answer_schema, stream_answer_from_documents
+from desk.rag.generation.grounded_answers import build_answer_schema, stream_answer_from_documents
 
 
 def test_ollama_stream_deltas_usage_and_cleanup():
@@ -63,7 +63,7 @@ def test_rag_streams_text_only_after_evidence_and_before_completion():
             yield {"type": "text", "text": part}
         consumed.append("result")
         yield {"type": "result", "result": Result("".join(raw_parts), 10, 5, 0)}
-    with patch("desk.rag.grounded_answers.stream_structured", side_effect=raw_stream), patch("desk.rag.grounded_answers.count_message_tokens", return_value=0), patch("desk.rag.grounded_answers.count_text_tokens", return_value=0):
+    with patch("desk.rag.generation.grounded_answers.stream_structured", side_effect=raw_stream), patch("desk.rag.generation.grounded_answers.count_message_tokens", return_value=0), patch("desk.rag.generation.grounded_answers.count_text_tokens", return_value=0):
         events = stream_answer_from_documents(Config("ollama", "test"), "window?", chunks)
         first = next(events)
         assert first["type"] == "text"

@@ -92,3 +92,38 @@ def validate_vectors(vectors, expected_count):
 
         if squared_length == 0:
             raise DataError("An embedding vector has zero length")
+
+
+def cached_embeddings(texts, model_name, base_url):
+    import os
+    from desk.client import ollama_model_digest
+    from desk.constants import RAG_CACHE_FOLDER, RAG_EMBEDDING_BATCH_SIZE
+    from desk.rag.shared.artifacts import content_hash, read_json, write_json
+    digest = ollama_model_digest(model_name, base_url)
+    vectors = []
+    missing_positions = []
+    missing_texts = []
+    paths = []
+    for text in texts:
+        identity = {"text": text, "model": model_name, "digest": digest, "url": base_url}
+        file_path = os.path.join(RAG_CACHE_FOLDER, "embeddings", content_hash(identity) + ".json")
+        paths.append(file_path)
+        if os.path.exists(file_path):
+            vector = read_json(file_path)
+            validate_vectors([vector], 1)
+            vectors.append(vector)
+        else:
+            missing_positions.append(len(vectors))
+            missing_texts.append(text)
+            vectors.append(None)
+    batch_start = 0
+    while batch_start < len(missing_texts):
+        batch_texts = missing_texts[batch_start:batch_start + RAG_EMBEDDING_BATCH_SIZE]
+        batch_vectors = embed_texts(batch_texts, model_name, base_url)
+        for offset in range(len(batch_vectors)):
+            position = missing_positions[batch_start + offset]
+            vectors[position] = batch_vectors[offset]
+            write_json(paths[position], vectors[position])
+        batch_start = batch_start + len(batch_texts)
+    validate_vectors(vectors, len(texts))
+    return vectors

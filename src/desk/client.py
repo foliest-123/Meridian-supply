@@ -224,7 +224,7 @@ def send_bedrock_request(config, request_body):
         raise convert_bedrock_client_error(client_error)
     except (ConnectTimeoutError, ReadTimeoutError):
         raise NetworkError(
-            "The request timed out after " + str(REQUEST_TIMEOUT_SECONDS) + " seconds."
+            "The request timed out after " + str(config.request_timeout_seconds) + " seconds."
         )
     except (EndpointConnectionError, ConnectionClosedError):
         raise NetworkError("Could not connect to AWS Bedrock. Check your network and region.")
@@ -260,12 +260,12 @@ def send_request(config, prepared_request, stream=False):
             prepared_request.url,
             headers=prepared_request.headers,
             json=prepared_request.body,
-            timeout=REQUEST_TIMEOUT_SECONDS,
+            timeout=config.request_timeout_seconds,
             stream=stream,
         )
     except requests.exceptions.Timeout:
         raise NetworkError(
-            "The request timed out after " + str(REQUEST_TIMEOUT_SECONDS) + " seconds."
+            "The request timed out after " + str(config.request_timeout_seconds) + " seconds."
         )
     except requests.exceptions.ConnectionError:
         raise NetworkError(
@@ -350,6 +350,8 @@ def ask_structured(config, messages, schema_name, json_schema):
     prepared_request = build_structured_request(config, messages, schema_name, json_schema)
     if config.provider == PROVIDER_BEDROCK:
         return send_bedrock_request(config, prepared_request.body)
+    if config.provider == PROVIDER_OLLAMA:
+        prepared_request.body["options"]["num_ctx"] = CHAT_CONTEXT_TOKEN_LIMIT
     return send_http_request(config, prepared_request)
 
 
@@ -544,3 +546,39 @@ def stream_chat(config, messages):
             yield event
     finally:
         events.close()
+
+
+def ask_rag_helper(model_name, messages, schema_name, json_schema):
+    from desk.config import Config
+    from desk.constants import RAG_HELPER_BASE_URL, RAG_HELPER_CONTEXT_TOKENS, RAG_HELPER_OUTPUT_TOKENS, RAG_BENCHMARK_REQUEST_TIMEOUT_SECONDS
+    configuration = Config(PROVIDER_OLLAMA, model_name, base_url=RAG_HELPER_BASE_URL)
+    configuration.request_timeout_seconds = RAG_BENCHMARK_REQUEST_TIMEOUT_SECONDS
+    request = build_structured_request(configuration, messages, schema_name, json_schema)
+    request.body["options"]["num_ctx"] = RAG_HELPER_CONTEXT_TOKENS
+    request.body["options"]["num_predict"] = RAG_HELPER_OUTPUT_TOKENS
+    return send_http_request(configuration, request)
+
+
+_OLLAMA_MODEL_DIGESTS = {}
+
+
+def ollama_model_digest(model_name, base_url):
+    cache_key = base_url + "|" + model_name
+    if cache_key in _OLLAMA_MODEL_DIGESTS:
+        return _OLLAMA_MODEL_DIGESTS[cache_key]
+    try:
+        response = requests.get(base_url.rstrip("/") + "/api/tags", timeout=REQUEST_TIMEOUT_SECONDS)
+        response.raise_for_status()
+        models = response.json().get("models", [])
+    except (requests.exceptions.RequestException, ValueError) as request_error:
+        raise NetworkError("Could not inspect Ollama model identity: " + str(request_error))
+    canonical_name = model_name
+    if ":" not in model_name:
+        canonical_name = model_name + ":latest"
+    for model in models:
+        if model.get("name") in [model_name, canonical_name] or model.get("model") in [model_name, canonical_name]:
+            digest = model.get("digest")
+            if isinstance(digest, str) and digest != "":
+                _OLLAMA_MODEL_DIGESTS[cache_key] = digest
+                return digest
+    raise ConfigError("Ollama model not installed: " + model_name + ". Run ollama pull " + model_name)

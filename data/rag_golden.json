@@ -1,0 +1,524 @@
+{
+  "version": 2,
+  "description": "Source-authored relevance; freeze before comparing retrieval techniques. Human review is still recommended.",
+  "questions": [
+    {
+      "id": "p01",
+      "question": "What is the current standard return window for undamaged stocked items?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "returns-2026-update.md",
+          "quote": "within **45 calendar days** of delivery with an RMA"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p02",
+      "question": "What is the current restocking fee?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "returns-2026-update.md",
+          "quote": "A 10% restocking fee applies."
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p03",
+      "question": "How did the return window change in July 2026 compared with the older policy?",
+      "category": "comparison",
+      "evidence": [
+        {
+          "source": "returns.md",
+          "quote": "within **30 calendar days**"
+        },
+        {
+          "source": "returns-2026-update.md",
+          "quote": "within **45 calendar days**"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p04",
+      "question": "What standard return window applied in June 2026?",
+      "category": "historical",
+      "evidence": [
+        {
+          "source": "returns.md",
+          "quote": "within **30 calendar days**"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p05",
+      "question": "What restocking fees appear in the original returns policy and the 2026 update?",
+      "category": "comparison",
+      "evidence": [
+        {
+          "source": "returns.md",
+          "quote": "A 15% restocking fee applies"
+        },
+        {
+          "source": "returns-2026-update.md",
+          "quote": "A 10% restocking fee applies."
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p06",
+      "question": "Can custom-cut goods and special orders be returned under the updated policy?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "returns-2026-update.md",
+          "quote": "Custom-cut goods and special orders remain excluded."
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p07",
+      "question": "What steps must Desk follow before a customer ships a return?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "returns.md",
+          "quote": "Obtain an RMA before the customer ships anything."
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p08",
+      "question": "What discount applies to a single SKU ordered in quantities of 5 to 19?",
+      "category": "table",
+      "evidence": [
+        {
+          "source": "bulk-pricing.md",
+          "quote": "| 5–19 | 3% |"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p09",
+      "question": "What discount does the quantity table give for 20 to 49 units?",
+      "category": "table",
+      "evidence": [
+        {
+          "source": "bulk-pricing.md",
+          "quote": "| 20–49 | 6% |"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p10",
+      "question": "What does the bulk pricing table require for 50 or more units?",
+      "category": "table",
+      "evidence": [
+        {
+          "source": "bulk-pricing.md",
+          "quote": "| 50+ | Written quote |"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p11",
+      "question": "Can bulk discounts stack with promotional codes or contract pricing?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "bulk-pricing.md",
+          "quote": "Discounts do not stack with contract pricing or promotional codes."
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p12",
+      "question": "How long is a standard quote valid?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "quotes.md",
+          "quote": "Standard quote validity is 15 calendar days."
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p13",
+      "question": "Who must approve a refund above $500?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "refund-approval.md",
+          "quote": "Refunds above $500 require Finance approval."
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p14",
+      "question": "Who approves a refund of $500 or less?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "refund-approval.md",
+          "quote": "Refunds up to $500 require one Customer Operations supervisor approval."
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p15",
+      "question": "Can new customers receive credit terms without a written exception?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "credit-terms.md",
+          "quote": "New customers and customers over their limit must prepay unless Credit issues a written exception."
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p16",
+      "question": "When can cancellation be requested before warehouse picking?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "order-cancellation.md",
+          "quote": "Customers may request cancellation before warehouse pick begins."
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p17",
+      "question": "Is cancellation guaranteed after an order has been picked?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "order-cancellation.md",
+          "quote": "Once an order is picked, cancellation is not guaranteed and may incur handling or restocking costs."
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p18",
+      "question": "What must happen before promising air shipment of hazardous goods?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "hazardous-goods.md",
+          "quote": "Do not promise air shipment or cross-border delivery until Compliance confirms classification, packaging, labeling, and carrier acceptance."
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p19",
+      "question": "How soon should visible delivery damage be reported?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "damaged-deliveries.md",
+          "quote": "within 5 business days of delivery"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p20",
+      "question": "What is the deadline for reporting missing cartons?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "damaged-deliveries.md",
+          "quote": "within 10 calendar days"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p21",
+      "question": "What is the standard product warranty duration?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "warranty.md",
+          "quote": "12-month warranty from delivery"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p22",
+      "question": "How quickly does the service-level table require escalation of safety or compliance issues?",
+      "category": "table",
+      "evidence": [
+        {
+          "source": "service-levels.md",
+          "quote": "| Safety or compliance issue | Immediate escalation |"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p23",
+      "question": "How long does the service-level table allow for an order-status response?",
+      "category": "table",
+      "evidence": [
+        {
+          "source": "service-levels.md",
+          "quote": "| Order status | 1 business day |"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "p24",
+      "question": "What account checks are needed before disclosing order details?",
+      "category": "policy",
+      "evidence": [
+        {
+          "source": "privacy-and-data.md",
+          "quote": "Verify the customer account and order association before disclosing order details."
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "c01",
+      "question": "For the exact catalog SKU 0200, what is its name?",
+      "category": "catalog",
+      "evidence": [
+        {
+          "source": "catalog.csv:0200",
+          "quote": "name: Stainless Steel Gate Valve 1/2 in"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "c02",
+      "question": "For the exact catalog SKU 0201, what is its specs?",
+      "category": "catalog",
+      "evidence": [
+        {
+          "source": "catalog.csv:0201",
+          "quote": "specs: Material: carbon steel; Size: 3/4 in; Rating: 150 PSI"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "c03",
+      "question": "For the exact catalog SKU 0202, what is its unit price?",
+      "category": "catalog",
+      "evidence": [
+        {
+          "source": "catalog.csv:0202",
+          "quote": "unit_price: 848.46"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "c04",
+      "question": "For the exact catalog SKU 0203, what is its stock?",
+      "category": "catalog",
+      "evidence": [
+        {
+          "source": "catalog.csv:0203",
+          "quote": "stock: 16"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "c05",
+      "question": "For the exact catalog SKU 0204, what is its category?",
+      "category": "catalog",
+      "evidence": [
+        {
+          "source": "catalog.csv:0204",
+          "quote": "category: Electrical"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "c06",
+      "question": "For the exact catalog SKU 0205, what is its name?",
+      "category": "catalog",
+      "evidence": [
+        {
+          "source": "catalog.csv:0205",
+          "quote": "name: Aluminium Safety Goggles 3 in"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "c07",
+      "question": "For the exact catalog SKU 0206, what is its specs?",
+      "category": "catalog",
+      "evidence": [
+        {
+          "source": "catalog.csv:0206",
+          "quote": "specs: Material: stainless steel; Size: 4 in; Rating: N/A"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "c08",
+      "question": "For the exact catalog SKU 0207, what is its unit price?",
+      "category": "catalog",
+      "evidence": [
+        {
+          "source": "catalog.csv:0207",
+          "quote": "unit_price: 529.04"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "c09",
+      "question": "For the exact catalog SKU 0208, what is its stock?",
+      "category": "catalog",
+      "evidence": [
+        {
+          "source": "catalog.csv:0208",
+          "quote": "stock: 445"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "c10",
+      "question": "For the exact catalog SKU 0209, what is its category?",
+      "category": "catalog",
+      "evidence": [
+        {
+          "source": "catalog.csv:0209",
+          "quote": "category: Tools"
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "h01",
+      "question": "What about the fee?",
+      "category": "followup",
+      "evidence": [
+        {
+          "source": "returns-2026-update.md",
+          "quote": "A 10% restocking fee applies."
+        }
+      ],
+      "history": [
+        {
+          "role": "user",
+          "content": "What is the return window for unused stocked goods?"
+        }
+      ]
+    },
+    {
+      "id": "h02",
+      "question": "what about for bulk?",
+      "category": "followup",
+      "evidence": [
+        {
+          "source": "returns-2026-update.md",
+          "quote": "within **45 calendar days**"
+        }
+      ],
+      "history": [
+        {
+          "role": "user",
+          "content": "Tell me about returning unused stocked goods."
+        }
+      ]
+    },
+    {
+      "id": "h03",
+      "question": "And for 20 to 49?",
+      "category": "followup",
+      "evidence": [
+        {
+          "source": "bulk-pricing.md",
+          "quote": "| 20–49 | 6% |"
+        }
+      ],
+      "history": [
+        {
+          "role": "user",
+          "content": "What is the bulk discount for 5 to 19 units?"
+        }
+      ]
+    },
+    {
+      "id": "h04",
+      "question": "What is the second one made of?",
+      "category": "followup",
+      "evidence": [
+        {
+          "source": "catalog.csv:0201",
+          "quote": "Material: carbon steel"
+        }
+      ],
+      "history": [
+        {
+          "role": "user",
+          "content": "Compare catalog SKUs 0200 and 0201."
+        }
+      ]
+    },
+    {
+      "id": "h05",
+      "question": "What is its catalog price?",
+      "category": "followup",
+      "evidence": [
+        {
+          "source": "catalog.csv:0207",
+          "quote": "unit_price: 529.04"
+        }
+      ],
+      "history": [
+        {
+          "role": "user",
+          "content": "Tell me the name of catalog SKU 0207."
+        }
+      ]
+    },
+    {
+      "id": "h06",
+      "question": "And its snapshot stock?",
+      "category": "followup",
+      "evidence": [
+        {
+          "source": "catalog.csv:0208",
+          "quote": "stock: 445"
+        }
+      ],
+      "history": [
+        {
+          "role": "user",
+          "content": "I need the specifications for catalog SKU 0208."
+        }
+      ]
+    }
+  ]
+}

@@ -16,6 +16,7 @@ class Config(object):
         self.base_url = base_url
         self.temperature = temperature
         self.aws_region = aws_region
+        self.request_timeout_seconds = REQUEST_TIMEOUT_SECONDS
 
 
 def read_environment_variable(variable_name, saved_settings=None):

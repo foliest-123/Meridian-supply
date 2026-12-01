@@ -10,7 +10,7 @@ from desk.constants import RAG_ANSWER_SCHEMA, RAG_ANSWER_SCHEMA_NAME, RAG_NO_ANS
 from desk.retry import call_with_retry
 from desk.constants import CHAT_CONTEXT_TOKEN_LIMIT, CHAT_OUTPUT_TOKEN_RESERVE, CHAT_STREAM_SYSTEM_PROMPT
 from desk.errors import ConfigError, DeskError
-from desk.rag.claim_stream import ClaimStream
+from desk.rag.generation.claim_stream import ClaimStream
 from desk.tokenization import count_message_tokens, count_text_tokens
 
 
@@ -175,6 +175,7 @@ def answer_from_documents(config, question, chunks, history=None):
         return ask_structured(config, messages, RAG_ANSWER_SCHEMA_NAME, answer_schema)
 
     result = call_with_retry(make_one_request)
+    result.raw_answer_text = result.answer_text
     grounded_answer = render_grounded_answer(result.answer_text, chunks)
     result.answer_text = grounded_answer
     result.latency_seconds = time.perf_counter() - start_time

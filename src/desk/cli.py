@@ -9,7 +9,8 @@ from desk.config import load_config
 from desk.constants import EXIT_CODE_FAILURE, OLLAMA_DEFAULT_BASE_URL, \
     RAG_DEFAULT_EMBEDDING_MODEL, RAG_DEFAULT_INDEX_FOLDER, RAG_DEFAULT_POLICY_FOLDER
 
-from desk.display import build_footer_text
+from desk.display import build_footer_text, print_accuracy_report, \
+                         print_benchmark_progress, print_extraction_progress
 from desk.errors import DataError, DeskError
 
 from desk.structured.evaluation import evaluate_results
@@ -112,18 +113,6 @@ def build_argument_parser():
     return argument_parser
 
 
-def print_retrieved_chunks(chunks):
-    if len(chunks) > 0 and "retrieval_trace" in chunks[0]:
-        trace = chunks[0]["retrieval_trace"]
-        print("Original query: " + trace["original_query"], file=sys.stderr)
-        print("Search query: " + trace["query"], file=sys.stderr)
-        print("Retrieval trace: " + json.dumps(trace, ensure_ascii=False), file=sys.stderr)
-    for chunk in chunks:
-        print("[" + chunk["id"] + "] cosine=" + str(chunk.get("score", "not in dense shortlist")), file=sys.stderr)
-        print(chunk["text"], file=sys.stderr)
-        print(file=sys.stderr)
-
-
 def run_ask_command(question_text, model_override, provider_override, temperature_override,
                     index_folder=RAG_DEFAULT_INDEX_FOLDER, debug=False, rerank=False):
     config = load_config(model_override=model_override, provider_override=provider_override,
@@ -182,15 +171,6 @@ def benchmark_configuration(arguments):
     return configuration
 
 
-def print_benchmark_progress(question_id, completed, total, row):
-    prefix = question_id + " " + str(completed) + "/" + str(total)
-    if row is None:
-        print(prefix + " started", file=sys.stderr, flush=True)
-        return
-    print(prefix + " Recall@5=" + format(row["recall_at_5"], ".3f")
-          + " errors=" + str(len(row["errors"])), file=sys.stderr, flush=True)
-
-
 def run_retrieval_evaluation(arguments):
     stored_index = load_index(arguments.index)
     profile = default_profile()
@@ -215,34 +195,11 @@ def run_ablation_command(arguments):
     print("Human review file: " + selected["manual_spot_check"])
 
 
-def print_extraction_progress(email_id, status):
-    print(email_id + ": " + status, file=sys.stderr)
-
-
 def run_extract_command(arguments):
     config = load_config(model_override=arguments.model, provider_override=arguments.provider)
     emails = load_emails(arguments.input, arguments.limit)
     counts = run_batch(emails, config, arguments.output, progress_function=print_extraction_progress)
     print(str(counts), file=sys.stderr)
-
-
-def print_accuracy_report(report):
-    for field_name in report["fields"]:
-        field_report = report["fields"][field_name]
-        print(field_name + ": " + str(field_report["correct"]) + "/" + str(field_report["denominator"])
-              + " accuracy=" + str(field_report["accuracy"]))
-    print("Line items: precision=" + str(report["line_precision"]) + " recall=" + str(report["line_recall"])
-          + " F1=" + str(report["line_f1"]))
-    print("Line denominators: predicted=" + str(report["line_predicted"]) + " expected=" + str(report["line_expected"])
-          + " matches=" + str(report["line_matches"]))
-    print("Whole email: " + str(report["whole_email_correct"]) + "/" + str(report["labeled_emails"])
-          + " accuracy=" + str(report["whole_email_accuracy"]))
-    print("Labeled needs review=" + str(report["needs_review"]) + " missing results=" + str(report["missing_results"]))
-    print("Batch needs review=" + str(report["total_needs_review"]) + "/" + str(report["total_results"]))
-    for group_name in report["confidence"]:
-        group_report = report["confidence"][group_name]
-        print("Mean confidence " + group_name + "=" + str(group_report["mean"])
-              + " denominator=" + str(group_report["denominator"]))
 
 
 def main():

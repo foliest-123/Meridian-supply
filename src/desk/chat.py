@@ -5,7 +5,7 @@ from desk.client import stream_chat
 from desk.constants import CHAT_ASSISTANT_PROMPT, CHAT_EXIT_COMMAND, CHAT_HELP, \
                            CHAT_USER_PROMPT, MAXIMUM_ATTEMPTS
 from desk.conversation import Conversation
-from desk.display import build_footer_text, print_retry_notice
+from desk.display import build_footer_text, print_retry_notice, print_token_totals
 from desk.errors import DeskError
 from desk.retry import calculate_wait_seconds, is_retryable
 from desk.sessions import load_session, save_session
@@ -121,18 +121,6 @@ def read_chat_response(config, messages, stream_function):
 
         return result
 
-
-
-def print_token_totals(conversation, result):
-    turn_tokens = result.input_tokens + result.output_tokens
-    session_tokens = conversation.input_tokens + conversation.output_tokens
-    print(
-        "Turn tokens: " + str(turn_tokens)
-        + " | session input: " + str(conversation.input_tokens)
-        + " | session output: " + str(conversation.output_tokens)
-        + " | session total: " + str(session_tokens),
-        file=sys.stderr,
-    )
 
 
 def run_chat_loop(config, stream_function=stream_chat):

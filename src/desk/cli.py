@@ -87,7 +87,7 @@ def build_argument_parser():
     sku_command.add_argument("--catalog", required=True)
     sku_command.add_argument("--input", default=os.path.join("data", "emails"))
 
-    ingest_command = subcommands.add_parser("ingest", help="Embed Markdown policies into a local FAISS index")
+    ingest_command = subcommands.add_parser("ingest", help="Embed Markdown and PDF policies into a local FAISS index")
     ingest_command.add_argument("--input", default=RAG_DEFAULT_POLICY_FOLDER)
     ingest_command.add_argument("--index", default=RAG_DEFAULT_INDEX_FOLDER)
     ingest_command.add_argument("--embedding-model", default=RAG_DEFAULT_EMBEDDING_MODEL)
@@ -150,6 +150,7 @@ def run_chat_command(model_override, provider_override, temperature_override,
         question = messages[-1]["content"]
         retrieval = retrieve_with_details(question, index_folder, history=messages[:-1], rerank=rerank)
         chunks = retrieval["chunks"]
+
         if debug:
             print("Retrieval trace: " + json.dumps(retrieval["trace"], ensure_ascii=False), file=sys.stderr)
             print_retrieved_chunks(chunks)

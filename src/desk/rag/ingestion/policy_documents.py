@@ -6,15 +6,17 @@ import os
 import re
 
 
-from desk.constants import (
-    RAG_CHUNK_TOKENS,
-    RAG_EFFECTIVE_DATE_PATTERN,
-    RAG_INDEX_VERSION,
-    RAG_OVERLAP_TOKENS,
-    RAG_TOKENIZER,
-)
+from desk.constants import RAG_CHUNK_TOKENS, RAG_EFFECTIVE_DATE_PATTERN, RAG_INDEX_VERSION, \
+                            RAG_OVERLAP_TOKENS, RAG_TOKENIZER, ALLOWED_FILE_FOR_EXTRACTION
+
 from desk.errors import ConfigError, DataError
 from desk.tokenization import get_tokenizer
+
+from docling.document_converter import DocumentConverter, PdfFormatOption
+from docling.datamodel.base_models import ConversionStatus, InputFormat
+from docling.datamodel.pipeline_options import PdfPipelineOptions, TableFormerMode
+from docling_core.types.doc import TableItem
+
 
 
 def load_policy_documents(input_folder):
@@ -26,33 +28,36 @@ def load_policy_documents(input_folder):
 
             for file_name in sorted(file_names):
                 lower_filename = file_name.lower()
-                allowed_file_extenstions = (".md")
-                if not lower_filename.endswith(allowed_file_extenstions):
+                if not lower_filename.endswith((ALLOWED_FILE_FOR_EXTRACTION)):
                     continue
 
                 file_path = os.path.join(folder_path, file_name)
 
-                with open(file_path, "r", encoding="utf-8-sig") as source_file:
-                    text = source_file.read()
+                source_name = os.path.relpath(file_path, input_folder).replace(os.sep, "/")
+
+                if lower_filename.endswith(".pdf"):
+                    document = load_pdf_document(file_path, source_name)
+                else:
+                    with open(file_path, "r", encoding="utf-8-sig") as source_file:
+                        text = source_file.read()
+                    document = {"source": source_name, "text": text, "effective_date": None}
+
+                text = document["text"]
 
                 if text.strip() == "":
                     continue
 
-                source_name = os.path.relpath(file_path, input_folder).replace(os.sep, "/")
-
                 effective_date = None
 
                 date_match = re.search(RAG_EFFECTIVE_DATE_PATTERN, text)
+                if date_match is None and lower_filename.endswith(".pdf"):
+                    date_match = re.search(r"(?i)effective date\s*:\s*\**\s*(\d{4}-\d{2}-\d{2})", text)
 
                 if date_match is not None:
                     effective_date = date_match.group(1)
                     datetime.date.fromisoformat(effective_date)
 
-                document = {
-                    "source": source_name,
-                    "text": text,
-                    "effective_date": effective_date
-                }
+                document["effective_date"] = effective_date
 
                 documents.append(document)
 
@@ -61,7 +66,7 @@ def load_policy_documents(input_folder):
 
     if len(documents) == 0:
         raise DataError(
-            "No nonempty Markdown policy documents found in " + input_folder
+            "No nonempty Markdown or PDF policy documents found in " + input_folder
         )
 
     return documents
@@ -128,3 +133,70 @@ def document_fingerprint(documents, settings):
 
     fingerprint = hashlib.sha256(serialized_payload.encode("utf-8")).hexdigest()
     return fingerprint
+
+
+
+def load_pdf_document(file_path, source_name):
+    result = {}
+    pipeline_options = PdfPipelineOptions()
+    pipeline_options.do_table_structure = True
+    pipeline_options.table_structure_options.mode = TableFormerMode.ACCURATE
+    converter = DocumentConverter(format_options={
+        InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options)
+    })
+    conversion = converter.convert(file_path)
+    if conversion.status != ConversionStatus.SUCCESS:
+        raise DataError("PDF conversion did not complete: " + source_name)
+    parsed_document = conversion.document
+    text_parts = []
+    source_blocks = []
+    position = 0
+    title = source_name
+
+    for entry in parsed_document.iterate_items():
+        item = entry[0]
+        label = item.label.value
+
+        if isinstance(item, TableItem):
+            markdown = item.export_to_markdown(doc=parsed_document)
+        else:
+            markdown = getattr(item, "text", "")
+
+        if markdown.strip() == "":
+            continue
+
+        if label == "title":
+            title = markdown.strip()
+            markdown = "# " + markdown
+        elif label == "section_header":
+            level = getattr(item, "level", 2)
+            markdown = "#" * max(1, min(level, 6)) + " " + markdown
+
+        pages = set()
+        for provenance in item.prov:
+            pages.add(provenance.page_no)
+
+        block_text = markdown.strip() + "\n\n"
+        text_parts.append(block_text)
+        source_blocks.append({
+            "start": position,
+            "end": position + len(block_text),
+            "pages": sorted(pages),
+            "kind": label
+        })
+        position = position + len(block_text)
+
+    if len(text_parts) == 0:
+        raise DataError("No readable text or tables found in PDF: " + source_name)
+
+    result = {}
+
+    result["source"] = source_name
+    result["text"] = "".join(text_parts)
+    result["title"] = title
+    result["effective_date"] = None
+    result["format"] = "pdf"
+    result["parser"] = "docling"
+    result["source_blocks"] = source_blocks
+
+    return result   

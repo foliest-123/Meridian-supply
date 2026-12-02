@@ -77,16 +77,28 @@ def make_context_chunk(document, start, end, section, number, structured):
     if effective_date is not None:
         date_text = effective_date
     title = source_title(document)
+    pages = set()
+    for block in document.get("source_blocks", []):
+        if block["start"] < end and block["end"] > start:
+            pages.update(block["pages"])
+    page_numbers = sorted(pages)
     text = body
     if structured:
         text = "Document: " + title + "\nSection: " + section + "\nEffective date: " + date_text + "\n\n" + body
+    if len(page_numbers) > 0:
+        page_labels = []
+        for page_number in page_numbers:
+            page_labels.append(str(page_number))
+        text = "Source: " + document["source"] + "\nPages: " + ", ".join(page_labels) + "\n" + text
     family = document["source"]
     if document["source"] in ["returns.md", "returns-2026-update.md"]:
         family = "returns"
     return {"id": document["source"] + "#" + str(number), "source": document["source"],
             "number": number, "text": text, "body": body, "source_start": start, "source_end": end,
             "title": title, "section": section, "effective_date": effective_date, "family": family,
-            "kind": document.get("kind", "policy"), "sku": document.get("sku")}
+            "kind": document.get("kind", "policy"), "sku": document.get("sku"),
+            "pages": page_numbers, "format": document.get("format", "markdown"),
+            "parser": document.get("parser")}
 
 
 def split_structured_documents(documents):
@@ -128,5 +140,4 @@ def split_structured_documents(documents):
                                        section["section"], chunk_number, True))
 
                 chunk_number = chunk_number + 1
-
     return chunks

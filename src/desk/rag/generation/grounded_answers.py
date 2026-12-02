@@ -8,7 +8,7 @@ from desk.client import Result, ask_structured, stream_structured
 from desk.constants import RAG_ANSWER_SCHEMA, RAG_ANSWER_SCHEMA_NAME, RAG_NO_ANSWER,\
                            RAG_SYSTEM_PROMPT
 from desk.retry import call_with_retry
-from desk.constants import CHAT_CONTEXT_TOKEN_LIMIT, CHAT_OUTPUT_TOKEN_RESERVE, CHAT_STREAM_SYSTEM_PROMPT
+from desk.constants import CHAT_CONTEXT_TOKEN_LIMIT, CHAT_OUTPUT_TOKEN_RESERVE, CHAT_HISTORY_RULE
 from desk.errors import ConfigError, DeskError
 from desk.rag.generation.claim_stream import ClaimStream
 from desk.tokenization import count_message_tokens, count_text_tokens
@@ -24,7 +24,7 @@ def build_document_context(chunks):
     return "\n\n".join(context_parts)
 
 
-def build_grounded_messages(question, chunks, history):
+def build_grounded_messages(question, chunks, history, system_prompt=RAG_SYSTEM_PROMPT):
     document_context = build_document_context(chunks)
     current_date = datetime.date.today().isoformat()
 
@@ -32,7 +32,7 @@ def build_grounded_messages(question, chunks, history):
 
     system_message = {
         "role": "system",
-        "content": RAG_SYSTEM_PROMPT
+        "content": system_prompt
     }
 
     messages.append(system_message)
@@ -81,7 +81,7 @@ def normalize_evidence_text(text):
     return normalized_text
 
 
-def validate_claim(claim, chunks_by_id):
+def validate_claim(claim, chunks_by_id, history_ids=None):
     if not isinstance(claim, dict):
         return None
 
@@ -111,12 +111,15 @@ def validate_claim(claim, chunks_by_id):
     if normalized_quote not in normalized_source:
         return None
 
+    if history_ids is not None and citation in history_ids:
+        return claim_text.strip()
+
     rendered_claim = claim_text.strip() + " [" + citation + "]"
 
     return rendered_claim
 
 
-def build_answer_schema(chunks):
+def build_answer_schema(chunks, include_history=False):
     schema = copy.deepcopy(RAG_ANSWER_SCHEMA)
 
     citation_ids = []
@@ -124,14 +127,28 @@ def build_answer_schema(chunks):
     for chunk in chunks:
         citation_ids.append(chunk["id"])
 
-    citation_field = schema["properties"]["claims"]["items"]["properties"]["citation"]
+    claim_schema = schema["properties"]["claims"]["items"]
+    fields = claim_schema["properties"]
+    fields["citation"]["enum"] = citation_ids
+    claim_schema["properties"] = {
+        "citation": fields["citation"],
+        "quote": fields["quote"],
+        "text": fields["text"]
+    }
+    claim_schema["required"] = ["citation", "quote", "text"]
 
-    citation_field["enum"] = citation_ids
+    if include_history:
+        schema["properties"]["missing_source"] = {
+            "type": "string", "enum": ["none", "conversation", "documents"]
+        }
+        schema["required"].append("missing_source")
+        if len(citation_ids) == 0:
+            fields["citation"]["enum"] = ["unavailable"]
 
     return schema
 
 
-def render_grounded_answer(answer_text, chunks):
+def render_grounded_answer(answer_text, chunks, history_ids=None):
     answer = parse_answer(answer_text)
     if not isinstance(answer, dict):
         return RAG_NO_ANSWER
@@ -149,7 +166,7 @@ def render_grounded_answer(answer_text, chunks):
     rendered_claims = []
 
     for claim in claims:
-        rendered_claim = validate_claim(claim, chunks_by_id)
+        rendered_claim = validate_claim(claim, chunks_by_id, history_ids)
 
         if rendered_claim is None:
             return RAG_NO_ANSWER
@@ -190,26 +207,25 @@ def build_chat_request(question, chunks, history):
     for message in history:
         retained_history.append(dict(message))
 
-    schema = build_answer_schema(chunks)
-
-    claim_schema = schema["properties"]["claims"]["items"]
-    fields = claim_schema["properties"]
-
-    claim_schema["properties"] = {
-        "citation": fields["citation"],
-        "quote": fields["quote"],
-        "text": fields["text"]
-    }
-
-    claim_schema["required"] = ["citation", "quote", "text"]
-
     while True:
-        messages = build_grounded_messages(question, chunks, retained_history)
+        evidence = list(chunks)
+        history_ids = set()
+        annotated_history = []
+        message_number = 1
 
-        messages[0]["content"] = (CHAT_STREAM_SYSTEM_PROMPT+ "\n"+ messages[0]["content"])
+        for message in retained_history:
+            reference_id = "history-" + message["role"] + "-" + str(message_number)
+            history_ids.add(reference_id)
+            evidence.append({"id": reference_id, "text": message["content"]})
+            annotated_history.append({
+                "role": message["role"],
+                "content": "[" + reference_id + "]\n" + message["content"]
+            })
+            message_number = message_number + 1
 
-        messages[0]["content"] = (messages[0]["content"]
-                                + "\nFor each claim emit citation, then quote, then text.")
+        system_prompt = RAG_SYSTEM_PROMPT + "\n" + CHAT_HISTORY_RULE
+        messages = build_grounded_messages(question, chunks, annotated_history, system_prompt)
+        schema = build_answer_schema(evidence, include_history=True)
 
         message_tokens = count_message_tokens(messages)
         schema_tokens = count_text_tokens(json.dumps(schema))
@@ -220,7 +236,10 @@ def build_chat_request(question, chunks, history):
         if request_tokens <= available_tokens:
             return {
                 "messages": messages,
-                "schema": schema
+                "schema": schema,
+                "evidence": evidence,
+                "evidence_by_id": create_chunks_by_id(evidence),
+                "history_ids": history_ids
             }
 
         if not retained_history:
@@ -233,19 +252,12 @@ def build_chat_request(question, chunks, history):
 
 
 def stream_answer_from_documents(config, question, chunks, history=None):
-    if not chunks:
-        yield {"type": "text", "text": RAG_NO_ANSWER}
-        yield {
-            "type": "result",
-            "result": Result(RAG_NO_ANSWER, 0, 0, 0.0)
-        }
-        return
-
     if history is None:
         history = []
 
     request = build_chat_request(question, chunks, history)
-    chunks_by_id = create_chunks_by_id(chunks)
+    evidence_by_id = request["evidence_by_id"]
+    history_ids = request["history_ids"]
 
     claim_stream = ClaimStream()
 
@@ -269,7 +281,7 @@ def stream_answer_from_documents(config, question, chunks, history=None):
             for update in updates:
                 claim = update["values"]
 
-                rendered_claim = validate_claim(claim, chunks_by_id)
+                rendered_claim = validate_claim(claim, evidence_by_id, history_ids)
 
                 if rendered_claim is None:
                     if update["complete"]:
@@ -298,6 +310,9 @@ def stream_answer_from_documents(config, question, chunks, history=None):
                 if update["complete"]:
                     citation_text = " [" + claim["citation"] + "]\n"
 
+                    if claim["citation"] in history_ids:
+                        citation_text = "\n"
+
                     yield {"type": "text", "text": citation_text}
 
                     rendered_claims.append(rendered_claim)
@@ -309,7 +324,7 @@ def stream_answer_from_documents(config, question, chunks, history=None):
     if result is None:
         raise DeskError("The grounded response did not complete.")
 
-    validated_answer = render_grounded_answer(result.answer_text, chunks)
+    validated_answer = render_grounded_answer(result.answer_text, request["evidence"], history_ids)
 
     if emitted_text:
         if invalid_claim:

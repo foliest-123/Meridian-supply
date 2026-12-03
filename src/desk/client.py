@@ -1,6 +1,8 @@
 import json
 import time
 
+from desk.tools.agent_budget import active_agent_budget
+
 import boto3
 import requests
 from botocore.config import Config as BotocoreConfig
@@ -181,8 +183,8 @@ def send_bedrock_request(config, request_body):
     # Desk does its own retrying, so boto3's built-in retries are turned off.
     client_settings = BotocoreConfig(
         region_name=config.aws_region,
-        connect_timeout=REQUEST_TIMEOUT_SECONDS,
-        read_timeout=REQUEST_TIMEOUT_SECONDS,
+        connect_timeout=config.request_timeout_seconds,
+        read_timeout=config.request_timeout_seconds,
         retries={"total_max_attempts": 1},
     )
 
@@ -236,6 +238,9 @@ def read_response(config, response_data, latency_seconds):
 
 
 def send_request(config, prepared_request, stream=False):
+    budget = active_agent_budget.get()
+    if budget is not None:
+        config = budget.request_config(config)
     try:
         response = requests.post(
             prepared_request.url,
@@ -328,12 +333,36 @@ def build_structured_request(config, messages, schema_name, json_schema):
 
 
 def ask_structured(config, messages, schema_name, json_schema):
+    budget = active_agent_budget.get()
+    reservation = None
+
+    if budget is not None:
+        reservation = budget.reserve_request(config, messages, json_schema)
+        config = budget.request_config(config)
+
     prepared_request = build_structured_request(config, messages, schema_name, json_schema)
+
+    if budget is not None:
+        if config.provider == PROVIDER_OLLAMA:
+            prepared_request.body["options"]["num_predict"] = reservation["output_tokens"]
+        elif config.provider == PROVIDER_AZURE:
+            prepared_request.body["max_output_tokens"] = reservation["output_tokens"]
+        else:
+            prepared_request.body["max_tokens"] = reservation["output_tokens"]
+
     if config.provider == PROVIDER_BEDROCK:
-        return send_bedrock_request(config, prepared_request.body)
-    if config.provider == PROVIDER_OLLAMA:
-        prepared_request.body["options"]["num_ctx"] = CHAT_CONTEXT_TOKEN_LIMIT
-    return send_http_request(config, prepared_request)
+        result = send_bedrock_request(config, prepared_request.body)
+    else:
+        if config.provider == PROVIDER_OLLAMA:
+            prepared_request.body["options"]["num_ctx"] = CHAT_CONTEXT_TOKEN_LIMIT
+
+        result = send_http_request(config, prepared_request)
+
+    if budget is not None:
+        budget.complete_request(reservation, result)
+        budget.check()
+
+    return result
 
 
 def parse_stream_json(text):
@@ -428,8 +457,8 @@ def convert_bedrock_stream_event(event):
 
 def stream_bedrock_request(config, request_body):
     client_settings = BotocoreConfig(
-        region_name=config.aws_region, connect_timeout=REQUEST_TIMEOUT_SECONDS,
-        read_timeout=REQUEST_TIMEOUT_SECONDS, retries={"total_max_attempts": 1},
+        region_name=config.aws_region, connect_timeout=config.request_timeout_seconds,
+        read_timeout=config.request_timeout_seconds, retries={"total_max_attempts": 1},
     )
     stream_body = None
     try:
@@ -470,6 +499,9 @@ def collect_stream_result(config, prepared_request):
         events = stream_http_request(config, prepared_request)
     try:
         for event in events:
+            budget = active_agent_budget.get()
+            if budget is not None:
+                budget.check()
             delta_text = event.get("text", "")
             if delta_text != "":
                 answer_text = answer_text + delta_text
@@ -490,6 +522,11 @@ def collect_stream_result(config, prepared_request):
 
 
 def stream_structured(config, messages, schema_name, json_schema):
+    budget = active_agent_budget.get()
+    reservation = None
+    if budget is not None:
+        reservation = budget.reserve_request(config, messages, json_schema)
+        config = budget.request_config(config)
     prepared_request = build_structured_request(config, messages, schema_name, json_schema)
     if config.provider == PROVIDER_OLLAMA:
         prepared_request.body["options"]["num_ctx"] = CHAT_CONTEXT_TOKEN_LIMIT
@@ -501,6 +538,8 @@ def stream_structured(config, messages, schema_name, json_schema):
     events = collect_stream_result(config, prepared_request)
     try:
         for event in events:
+            if budget is not None and event["type"] == "result":
+                budget.complete_request(reservation, event["result"])
             yield event
     finally:
         events.close()
@@ -532,6 +571,8 @@ def stream_chat(config, messages):
 def ask_rag_helper(model_name, messages, schema_name, json_schema):
     configuration = Config(PROVIDER_OLLAMA, model_name, base_url=RAG_HELPER_BASE_URL)
     configuration.request_timeout_seconds = RAG_BENCHMARK_REQUEST_TIMEOUT_SECONDS
+    if active_agent_budget.get() is not None:
+        return ask_structured(configuration, messages, schema_name, json_schema)
     request = build_structured_request(configuration, messages, schema_name, json_schema)
     request.body["options"]["num_ctx"] = RAG_HELPER_CONTEXT_TOKENS
     request.body["options"]["num_predict"] = RAG_HELPER_OUTPUT_TOKENS
@@ -546,7 +587,12 @@ def ollama_model_digest(model_name, base_url):
     if cache_key in _OLLAMA_MODEL_DIGESTS:
         return _OLLAMA_MODEL_DIGESTS[cache_key]
     try:
-        response = requests.get(base_url.rstrip("/") + "/api/tags", timeout=REQUEST_TIMEOUT_SECONDS)
+        timeout = REQUEST_TIMEOUT_SECONDS
+        budget = active_agent_budget.get()
+        if budget is not None:
+            budget.check()
+            timeout = min(timeout, budget.timeout - (time.perf_counter() - budget.started))
+        response = requests.get(base_url.rstrip("/") + "/api/tags", timeout=timeout)
         response.raise_for_status()
         models = response.json().get("models", [])
     except (requests.exceptions.RequestException, ValueError) as request_error:

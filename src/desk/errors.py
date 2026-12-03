@@ -25,3 +25,15 @@ class RetryExhaustedError(DeskError):
 
 class DataError(DeskError):
     pass
+
+
+class AgentStopped(Exception):
+    """Stop a run without retrying it or discarding completed tool work."""
+
+    def __init__(self, reason):
+        self.reason = reason
+        super().__init__(reason)
+
+
+class RepeatedToolCall(DeskError):
+    pass

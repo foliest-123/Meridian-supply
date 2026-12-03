@@ -1,13 +1,16 @@
 import ast
 import csv
+import datetime
 import json
 import sqlite3
+import uuid
 from decimal import Decimal, localcontext
 from pathlib import Path
 
 from desk.constants import CALCULATOR_EXPRESSION_LIMIT, CALCULATOR_NODE_LIMIT, \
                            CALCULATOR_PRECISION, CALCULATOR_MAXIMUM_VALUE, ORDERS_DATABASE_PARTS, \
                            CATALOG_RESULT_LIMIT, RAG_CATALOG_FILE_PARTS
+from desk.constants import OUTBOX_FOLDER_PARTS
 
 from desk.rag.retrieval.search_pipeline import retrieve_with_details
 
@@ -48,7 +51,6 @@ def get_order(order_id):
     connection.row_factory = sqlite3.Row
     try:
         row = connection.execute("SELECT * FROM orders WHERE id = ?",(order_id.strip(),)).fetchone()
-        print(row)
         if row is None:
             raise LookupError("Unknown order ID: " + order_id)
 
@@ -212,4 +214,154 @@ def calculate(expression):
         "expression": expression,
         "value": format(result, "f"),
         "precision": CALCULATOR_PRECISION
+    }
+
+
+
+def dispatch_due_date(order_date, business_days):
+    due_date = datetime.date.fromisoformat(order_date)
+    elapsed_days = 0
+
+    while elapsed_days < business_days:
+        due_date = due_date + datetime.timedelta(days=1)
+
+        if due_date.weekday() < 5:
+            elapsed_days += 1
+
+    return due_date
+
+
+def search_orders(arguments):
+    has_delay_days = arguments.delay_more_than_days is not None
+    has_dispatch_target = arguments.dispatch_target_business_days is not None
+
+    if has_delay_days != has_dispatch_target:
+        raise ValueError(
+            "Delay filtering needs both delay_more_than_days and "
+            "dispatch_target_business_days from a stated policy or user assumption"
+        )
+
+    reference_date = datetime.date.today()
+
+    if arguments.reference_date is not None:
+        reference_date = datetime.date.fromisoformat(arguments.reference_date)
+
+    database_path = Path(*ORDERS_DATABASE_PARTS).resolve()
+    connection = sqlite3.connect(database_path.as_uri() + "?mode=ro", uri=True)
+    connection.row_factory = sqlite3.Row
+
+    try:
+        rows = connection.execute(
+            """
+            SELECT *
+            FROM orders
+            WHERE customer = ? COLLATE NOCASE
+            ORDER BY order_date, id
+            """,
+            (arguments.customer,)
+        ).fetchall()
+    finally:
+        connection.close()
+
+    matches = []
+
+    for row in rows:
+        order = dict(row)
+
+        closed_statuses = ["delivered", "returned", "cancelled", "canceled"]
+
+        is_closed = order["status"].casefold() in closed_statuses
+
+        if not arguments.include_closed and is_closed:
+            continue
+
+        order_date = datetime.date.fromisoformat(order["order_date"])
+
+        if order_date > reference_date:
+            continue
+
+        order["line_items"] = json.loads(order["line_items"])
+
+        if has_delay_days:
+            due_date = dispatch_due_date(order["order_date"], 
+                                         arguments.dispatch_target_business_days)
+
+            end_date = reference_date
+
+            if order["ship_date"] is not None:
+                shipping_date = datetime.date.fromisoformat(order["ship_date"])
+                end_date = min(end_date, shipping_date)
+
+            estimated_delay = max(0, (end_date - due_date).days)
+
+            if estimated_delay <= arguments.delay_more_than_days:
+                continue
+
+            order["estimated_dispatch_delay_days"] = estimated_delay
+            order["estimated_dispatch_due_date"] = due_date.isoformat()
+
+        matches.append(order)
+
+    end = arguments.offset + arguments.limit
+    next_offset = None
+
+    if end < len(matches):
+        next_offset = end
+
+    return {
+        "source": str(Path(*ORDERS_DATABASE_PARTS)),
+        "customer": arguments.customer,
+        "orders": matches[arguments.offset:end],
+        "total_matches": len(matches),
+        "next_offset": next_offset,
+        "reference_date": reference_date.isoformat(),
+        "delay_basis": (
+            "Estimated calendar days past the supplied business-day dispatch "
+            "target; not a promised delivery delay. Weekends excluded from "
+            "target, public holidays not modeled."
+        ),
+        "limitations": (
+            "No promised delivery dates, stock-at-order-time history, "
+            "recipient emails or carrier events are available. Any "
+            "stock-conditional dispatch target is an assumption, not a "
+            "verified breach. Current statuses are not historical snapshots."
+        )
+    }
+
+
+def draft_email(to, subject, body):
+    has_newline = "\n" in to or "\r" in to
+    has_subject_newline = "\n" in subject or "\r" in subject
+
+    if has_newline or has_subject_newline:
+        raise ValueError("Recipient and subject must each be a single line")
+
+    outbox = Path(*OUTBOX_FOLDER_PARTS)
+    outbox.mkdir(parents=True, exist_ok=True)
+
+    draft_id = uuid.uuid4().hex
+    draft_path = outbox / (draft_id + ".json")
+
+    needs_recipient_email = "@" not in to
+
+    draft = {
+        "draft_id": draft_id,
+        "to": to,
+        "subject": subject,
+        "body": body,
+        "sent": False,
+        "needs_recipient_email": needs_recipient_email,
+        "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat()
+    }
+
+    with open(draft_path, "x", encoding="utf-8") as draft_file:
+        json.dump(draft, draft_file, ensure_ascii=False, indent=2)
+
+    return {
+        "path": str(draft_path),
+        "to": to,
+        "subject": subject,
+        "sent": False,
+        "needs_recipient_email": needs_recipient_email,
+        "body_characters": len(body)
     }

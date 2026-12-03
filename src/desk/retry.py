@@ -2,14 +2,9 @@ import random
 import time
 
 from desk.errors import ApiError, NetworkError, RetryExhaustedError
-from desk.constants import (
-    BACKOFF_MULTIPLIER,
-    INITIAL_BACKOFF_SECONDS,
-    MAXIMUM_ATTEMPTS,
-    MAXIMUM_JITTER_SECONDS,
-    MAXIMUM_WAIT_SECONDS,
-    RETRYABLE_STATUS_CODES,
-)
+from desk.tools.agent_budget import active_agent_budget
+from desk.constants import BACKOFF_MULTIPLIER, INITIAL_BACKOFF_SECONDS, MAXIMUM_ATTEMPTS, \
+                           MAXIMUM_JITTER_SECONDS, MAXIMUM_WAIT_SECONDS, RETRYABLE_STATUS_CODES
 
 
 def is_retryable(error):
@@ -49,6 +44,9 @@ def call_with_retry(function_to_call, notify_function=None):
         try:
             return function_to_call()
         except (NetworkError, ApiError) as caught_error:
+            # Agent runs must not replay a turn after a draft has been written.
+            if active_agent_budget.get() is not None:
+                raise
             if not is_retryable(caught_error):
                 raise
             last_error = caught_error

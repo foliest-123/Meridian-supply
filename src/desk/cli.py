@@ -6,9 +6,7 @@ import sys
 from desk.structured.batch import load_emails, read_jsonl, run_batch, verify_results
 from desk.chat import run_chat_loop
 from desk.config import load_config
-from desk.constants import EXIT_CODE_FAILURE, OLLAMA_DEFAULT_BASE_URL, \
-    RAG_DEFAULT_EMBEDDING_MODEL, RAG_DEFAULT_INDEX_FOLDER_PARTS, RAG_DEFAULT_POLICY_FOLDER_PARTS
-
+from desk.constants import *
 from desk.display import build_footer_text, print_accuracy_report, \
                          print_benchmark_progress, print_extraction_progress
 from desk.errors import DataError, DeskError
@@ -21,7 +19,6 @@ from desk.settings import run_init_command
 from desk.tools.tool_workflow import answer_with_tools, stream_tool_answer
 from desk.rag.ingestion.index_builder import ingest_documents
 from desk.rag.retrieval.vector_store import load_index
-from desk.constants import RAG_ABLATION_FOLDER_PARTS, RAG_GOLDEN_FILE_PARTS, RAG_HELPER_MODEL, RAG_BENCHMARK_REQUEST_TIMEOUT_SECONDS
 from desk.rag.evaluation.ablation import run_ablation
 from desk.rag.shared.artifacts import default_profile, write_json
 from desk.rag.evaluation.benchmark import run_benchmark
@@ -43,7 +40,11 @@ def add_model_options(command_parser):
 def add_retrieval_options(command_parser):
     command_parser.add_argument("--index", default=os.path.join(*RAG_DEFAULT_INDEX_FOLDER_PARTS))
     command_parser.add_argument("--rerank", action="store_true", help="Use an LLM to rerank retrieved chunks")
-    command_parser.add_argument("--debug", action="store_true", help="Print retrieved chunks and cosine scores to stderr")
+    command_parser.add_argument("--debug", action="store_true", help="Include full tool results and retrieval details in the agent trace")
+    command_parser.add_argument("--max-steps", type=int, default=AGENT_MAX_STEPS, help="Maximum agent decisions per turn")
+    command_parser.add_argument("--max-tokens", type=int, default=AGENT_MAX_TOKENS, help="Total model token budget per turn")
+    command_parser.add_argument("--max-cost", type=float, default=AGENT_MAX_COST_DOLLARS, help="Estimated model cost limit in USD per turn")
+    command_parser.add_argument("--timeout", type=float, default=AGENT_TIMEOUT_SECONDS, help="Agent wall-clock limit in seconds per turn")
 
 
 def build_argument_parser():
@@ -113,24 +114,30 @@ def build_argument_parser():
 
 
 def run_ask_command(question_text, model_override, provider_override, temperature_override,
-                    index_folder=os.path.join(*RAG_DEFAULT_INDEX_FOLDER_PARTS), debug=False, rerank=False):
+                    index_folder=os.path.join(*RAG_DEFAULT_INDEX_FOLDER_PARTS), debug=False, rerank=False,
+                    max_steps=AGENT_MAX_STEPS, max_tokens=AGENT_MAX_TOKENS,
+                    max_cost=AGENT_MAX_COST_DOLLARS, timeout=AGENT_TIMEOUT_SECONDS):
     config = load_config(model_override=model_override, provider_override=provider_override,
                          temperature_override=temperature_override)
 
-    result = answer_with_tools(config, question_text, index_folder, rerank=rerank, debug=debug)
+    result = answer_with_tools(config, question_text, index_folder, rerank=rerank, debug=debug,
+                               max_steps=max_steps, max_tokens=max_tokens, max_cost=max_cost, timeout=timeout)
     print(result.answer_text)
     print(build_footer_text(config, result), file=sys.stderr)
 
 
 def run_chat_command(model_override, provider_override, temperature_override,
-                     index_folder=os.path.join(*RAG_DEFAULT_INDEX_FOLDER_PARTS), debug=False, rerank=False):
+                     index_folder=os.path.join(*RAG_DEFAULT_INDEX_FOLDER_PARTS), debug=False, rerank=False,
+                     max_steps=AGENT_MAX_STEPS, max_tokens=AGENT_MAX_TOKENS,
+                     max_cost=AGENT_MAX_COST_DOLLARS, timeout=AGENT_TIMEOUT_SECONDS):
     config = load_config(model_override=model_override, provider_override=provider_override,
                          temperature_override=temperature_override)
 
     def stream_with_tools(configuration, messages):
         question = messages[-1]["content"]
         events = stream_tool_answer(configuration, question, index_folder, history=messages[:-1],
-                                    rerank=rerank, debug=debug)
+                                    rerank=rerank, debug=debug, max_steps=max_steps,
+                                    max_tokens=max_tokens, max_cost=max_cost, timeout=timeout)
         try:
             for event in events:
                 yield event
@@ -234,12 +241,16 @@ def main():
         if parsed_arguments.command == "ask":
             run_ask_command(parsed_arguments.question, parsed_arguments.model,
                             parsed_arguments.provider, parsed_arguments.temperature,
-                            parsed_arguments.index, parsed_arguments.debug, parsed_arguments.rerank)
+                            parsed_arguments.index, parsed_arguments.debug, parsed_arguments.rerank,
+                            max_steps=parsed_arguments.max_steps, max_tokens=parsed_arguments.max_tokens,
+                            max_cost=parsed_arguments.max_cost, timeout=parsed_arguments.timeout)
 
         if parsed_arguments.command == "chat":
             run_chat_command(parsed_arguments.model, parsed_arguments.provider,
                              parsed_arguments.temperature, parsed_arguments.index,
-                             parsed_arguments.debug, parsed_arguments.rerank)
+                             parsed_arguments.debug, parsed_arguments.rerank,
+                             max_steps=parsed_arguments.max_steps, max_tokens=parsed_arguments.max_tokens,
+                             max_cost=parsed_arguments.max_cost, timeout=parsed_arguments.timeout)
 
     except (EOFError, KeyboardInterrupt):
         print("\nCancelled.", file=sys.stderr)

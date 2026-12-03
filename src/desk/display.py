@@ -1,7 +1,15 @@
 import json
+import re
 import sys
 
-from desk.pricing import estimate_cost_text
+from desk.pricing import estimate_cost_text, format_dollars
+from desk.constants import PROVIDER_OLLAMA, TOOL_CALL_CITATION_PATTERN
+
+
+def format_tool_answer(text, debug=False):
+    if debug:
+        return text
+    return re.sub(TOOL_CALL_CITATION_PATTERN, "", text)
 
 
 def print_retry_notice(attempt_number, wait_seconds, error):
@@ -19,6 +27,8 @@ def build_footer_text(config, result):
         result.input_tokens,
         result.output_tokens,
     )
+    if hasattr(result, "agent_cost_dollars") and config.provider != PROVIDER_OLLAMA:
+        cost_text = format_dollars(result.agent_cost_dollars)
     footer_text = (
         "--- model: " + config.model_name
         + " | input tokens: " + str(result.input_tokens)
@@ -28,6 +38,28 @@ def build_footer_text(config, result):
         + " ---"
     )
     return footer_text
+
+
+def print_agent_notice(message):
+    print(message, file=sys.stderr, flush=True)
+
+
+def print_agent_step(record):
+    usage = record["usage"]
+    prefix = "[agent step " + str(record["step"]) + "] "
+    event = record["event"]
+    if event == "tool":
+        text = (str(record["tool"]) + " arguments=" + str(record["arguments"])
+                + " result=" + str(record["result_size_bytes"]) + " bytes"
+                + " ok=" + str(record["ok"]))
+    elif event == "decision":
+        text = record["status"] + ": " + record["message"]
+    elif event == "end":
+        text = record["status"] + ": " + record["reason"] + " | trace=" + record["trace_path"]
+    else:
+        text = "started run " + record["run_id"]
+    print(prefix + text + " | tokens=" + str(usage["total_tokens"])
+          + " | cost=" + format_dollars(usage["estimated_cost_dollars"]), file=sys.stderr, flush=True)
 
 
 def print_retrieved_chunks(chunks):

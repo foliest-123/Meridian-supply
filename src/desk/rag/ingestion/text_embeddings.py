@@ -6,7 +6,7 @@ from desk.client import PreparedRequest, read_error_message, read_retry_after_se
                                         send_request, ollama_model_digest
 from desk.config import Config
 from desk.constants import OLLAMA_DEFAULT_BASE_URL, PROVIDER_OLLAMA, RAG_EMBEDDING_PATH, \
-                            RAG_CACHE_FOLDER, RAG_EMBEDDING_BATCH_SIZE
+                            RAG_CACHE_FOLDER_PARTS, RAG_EMBEDDING_BATCH_SIZE
 from desk.errors import ApiError, DataError
 from desk.retry import call_with_retry
 from desk.rag.shared.artifacts import content_hash, read_json, write_json
@@ -116,7 +116,7 @@ def cached_embeddings(texts, model_name, base_url):
             "url": base_url
         }
 
-        file_path = os.path.join(RAG_CACHE_FOLDER, "embeddings",
+        file_path = os.path.join(*RAG_CACHE_FOLDER_PARTS, "embeddings",
                                  content_hash(identity) + ".json")
 
         paths.append(file_path)

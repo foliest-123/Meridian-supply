@@ -4,12 +4,6 @@ import os
 from desk.errors import ConfigError
 from desk.constants import *
 
-SETTINGS_FILE_HEADER = (
-    "# Desk settings, created by 'desk init'. "
-    "This file contains secrets: do not share it or commit it."
-)
-
-
 def get_settings_file_path():
     path_from_environment = os.environ.get(ENVIRONMENT_VARIABLE_SETTINGS_FILE, "").strip()
     if path_from_environment != "":

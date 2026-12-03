@@ -1,5 +1,3 @@
-import os
-
 ENVIRONMENT_VARIABLE_PROVIDER = "DESK_PROVIDER"
 ENVIRONMENT_VARIABLE_API_KEY = "DESK_API_KEY"
 ENVIRONMENT_VARIABLE_MODEL = "DESK_MODEL"
@@ -167,8 +165,8 @@ BARE_SKU_PATTERN = r"(?<![\w.-])0\d{3}(?![\w.-])"
 NON_PRODUCT_REFERENCE_PREFIXES = ["MS-", "RMA-", "Q-"]
 
 
-RAG_DEFAULT_POLICY_FOLDER = os.path.join("data", "policies")
-RAG_DEFAULT_INDEX_FOLDER = os.path.join(".desk", "index")
+RAG_DEFAULT_POLICY_FOLDER_PARTS = ("data", "policies")
+RAG_DEFAULT_INDEX_FOLDER_PARTS = (".desk", "index")
 RAG_DEFAULT_EMBEDDING_MODEL = "nomic-embed-text"
 RAG_EMBEDDING_PATH = "/api/embed"
 RAG_CHUNK_TOKENS = 500
@@ -255,11 +253,11 @@ CHAT_EXIT_COMMAND = "/exit"
 CHAT_HELP = "Desk chat. Commands: /reset, /save <name>, /load <name>, /exit."
 
 
-RAG_GOLDEN_FILE = os.path.join("data", "rag_golden.json")
-RAG_CATALOG_FILE = os.path.join("data", "catalog.csv")
-RAG_SELECTED_PROFILE_FILE = os.path.join("data", "rag_selected_profile.json")
-RAG_ABLATION_FOLDER = os.path.join("runs", "rag", "ch05")
-RAG_CACHE_FOLDER = os.path.join(".desk", "rag_cache")
+RAG_GOLDEN_FILE_PARTS = ("data", "rag_golden.json")
+RAG_CATALOG_FILE_PARTS = ("data", "catalog.csv")
+RAG_SELECTED_PROFILE_FILE_PARTS = ("data", "rag_selected_profile.json")
+RAG_ABLATION_FOLDER_PARTS = ("runs", "rag", "ch05")
+RAG_CACHE_FOLDER_PARTS = (".desk", "rag_cache")
 RAG_HELPER_MODEL = "gemma3:latest"
 RAG_REWRITE_MODEL = "gemma3:latest"
 RAG_RERANK_MODEL = "gemma3:latest"

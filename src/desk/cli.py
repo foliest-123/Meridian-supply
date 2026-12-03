@@ -7,7 +7,7 @@ from desk.structured.batch import load_emails, read_jsonl, run_batch, verify_res
 from desk.chat import run_chat_loop
 from desk.config import load_config
 from desk.constants import EXIT_CODE_FAILURE, OLLAMA_DEFAULT_BASE_URL, \
-    RAG_DEFAULT_EMBEDDING_MODEL, RAG_DEFAULT_INDEX_FOLDER, RAG_DEFAULT_POLICY_FOLDER
+    RAG_DEFAULT_EMBEDDING_MODEL, RAG_DEFAULT_INDEX_FOLDER_PARTS, RAG_DEFAULT_POLICY_FOLDER_PARTS
 
 from desk.display import build_footer_text, print_accuracy_report, \
                          print_benchmark_progress, print_extraction_progress
@@ -22,7 +22,7 @@ from desk.rag.generation.grounded_answers import answer_from_documents, stream_a
 from desk.rag.ingestion.index_builder import ingest_documents
 from desk.rag.retrieval.search_pipeline import retrieve_with_details
 from desk.rag.retrieval.vector_store import load_index
-from desk.constants import RAG_ABLATION_FOLDER, RAG_GOLDEN_FILE, RAG_HELPER_MODEL, RAG_BENCHMARK_REQUEST_TIMEOUT_SECONDS
+from desk.constants import RAG_ABLATION_FOLDER_PARTS, RAG_GOLDEN_FILE_PARTS, RAG_HELPER_MODEL, RAG_BENCHMARK_REQUEST_TIMEOUT_SECONDS
 from desk.rag.evaluation.ablation import run_ablation
 from desk.rag.shared.artifacts import default_profile, write_json
 from desk.rag.evaluation.benchmark import run_benchmark
@@ -42,7 +42,7 @@ def add_model_options(command_parser):
 
 
 def add_retrieval_options(command_parser):
-    command_parser.add_argument("--index", default=RAG_DEFAULT_INDEX_FOLDER)
+    command_parser.add_argument("--index", default=os.path.join(*RAG_DEFAULT_INDEX_FOLDER_PARTS))
     command_parser.add_argument("--rerank", action="store_true", help="Use an LLM to rerank retrieved chunks")
     command_parser.add_argument("--debug", action="store_true", help="Print retrieved chunks and cosine scores to stderr")
 
@@ -89,8 +89,8 @@ def build_argument_parser():
     sku_command.add_argument("--input", default=os.path.join("data", "emails"))
 
     ingest_command = subcommands.add_parser("ingest", help="Embed Markdown and PDF policies into a local FAISS index")
-    ingest_command.add_argument("--input", default=RAG_DEFAULT_POLICY_FOLDER)
-    ingest_command.add_argument("--index", default=RAG_DEFAULT_INDEX_FOLDER)
+    ingest_command.add_argument("--input", default=os.path.join(*RAG_DEFAULT_POLICY_FOLDER_PARTS))
+    ingest_command.add_argument("--index", default=os.path.join(*RAG_DEFAULT_INDEX_FOLDER_PARTS))
     ingest_command.add_argument("--embedding-model", default=RAG_DEFAULT_EMBEDDING_MODEL)
     ingest_command.add_argument("--embedding-url", default=OLLAMA_DEFAULT_BASE_URL)
     ingest_command.add_argument("--force", action="store_true", help="Rebuild even when source documents are unchanged")
@@ -99,14 +99,14 @@ def build_argument_parser():
     retrieval_evaluation.add_argument("--questions", default=RAG_GOLDEN_FILE)
     retrieval_evaluation.add_argument("--index", default=RAG_DEFAULT_INDEX_FOLDER)
     retrieval_evaluation.add_argument("--output", default=os.path.join("runs", "rag", "retrieval_report.json"))
-    retrieval_evaluation.add_argument("--input", default=RAG_DEFAULT_POLICY_FOLDER)
+    retrieval_evaluation.add_argument("--input", default=os.path.join(*RAG_DEFAULT_POLICY_FOLDER_PARTS))
     retrieval_evaluation.add_argument("--model")
     retrieval_evaluation.add_argument("--provider")
     
     ablation_command = subcommands.add_parser("rag-ablation", help="Measure each retrieval technique against the frozen golden set")
-    ablation_command.add_argument("--questions", default=RAG_GOLDEN_FILE)
-    ablation_command.add_argument("--input", default=RAG_DEFAULT_POLICY_FOLDER)
-    ablation_command.add_argument("--output-dir", default=RAG_ABLATION_FOLDER)
+    ablation_command.add_argument("--questions", default=os.path.join(*RAG_GOLDEN_FILE_PARTS))
+    ablation_command.add_argument("--input", default=os.path.join(*RAG_DEFAULT_POLICY_FOLDER_PARTS))
+    ablation_command.add_argument("--output-dir", default=os.path.join(*RAG_ABLATION_FOLDER_PARTS))
     ablation_command.add_argument("--model")
     ablation_command.add_argument("--provider")
 
@@ -114,7 +114,7 @@ def build_argument_parser():
 
 
 def run_ask_command(question_text, model_override, provider_override, temperature_override,
-                    index_folder=RAG_DEFAULT_INDEX_FOLDER, debug=False, rerank=False):
+                    index_folder=os.path.join(*RAG_DEFAULT_INDEX_FOLDER_PARTS), debug=False, rerank=False):
     config = load_config(model_override=model_override, provider_override=provider_override,
                          temperature_override=temperature_override)
 
@@ -131,7 +131,7 @@ def run_ask_command(question_text, model_override, provider_override, temperatur
 
 
 def run_chat_command(model_override, provider_override, temperature_override,
-                     index_folder=RAG_DEFAULT_INDEX_FOLDER, debug=False, rerank=False):
+                     index_folder=os.path.join(*RAG_DEFAULT_INDEX_FOLDER_PARTS), debug=False, rerank=False):
     config = load_config(model_override=model_override, provider_override=provider_override,
                          temperature_override=temperature_override)
 

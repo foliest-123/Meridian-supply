@@ -4,7 +4,8 @@ import json
 import os
 
 from desk.client import ollama_model_digest
-from desk.constants import RAG_ANSWER_SCHEMA, RAG_CACHE_FOLDER, RAG_JUDGE_MODEL, RAG_SYSTEM_PROMPT
+from desk.constants import RAG_ANSWER_SCHEMA, RAG_CACHE_FOLDER_PARTS, RAG_JUDGE_MODEL, \
+                           RAG_SYSTEM_PROMPT
 from desk.errors import DataError
 from desk.rag.shared.artifacts import content_hash, read_json, write_json
 from desk.rag.generation.grounded_answers import answer_from_documents
@@ -44,7 +45,7 @@ def cached_answer(config, question, chunks, history):
     cache_hash = content_hash(identity)
 
     file_path = os.path.join(
-        RAG_CACHE_FOLDER,
+        *RAG_CACHE_FOLDER_PARTS,
         "answers",
         cache_hash + ".json"
     )

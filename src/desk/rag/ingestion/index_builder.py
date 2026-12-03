@@ -1,9 +1,7 @@
 import os
 
-from desk.constants import (
-    RAG_CATALOG_FILE, RAG_CHUNK_TOKENS, RAG_INDEX_VERSION, RAG_OVERLAP_TOKENS,
-    RAG_TOKENIZER,
-)
+from desk.constants import RAG_CATALOG_FILE_PARTS, RAG_CHUNK_TOKENS, \
+                           RAG_INDEX_VERSION, RAG_OVERLAP_TOKENS, RAG_TOKENIZER
 from desk.rag.shared.artifacts import default_profile
 from desk.rag.ingestion.catalog_documents import load_catalog_documents
 from desk.rag.ingestion.policy_documents import document_fingerprint, load_policy_documents, split_documents
@@ -16,7 +14,7 @@ from desk.client import ollama_model_digest
 
 def load_corpus(input_folder):
     documents = load_policy_documents(input_folder)
-    documents.extend(load_catalog_documents(RAG_CATALOG_FILE))
+    documents.extend(load_catalog_documents(os.path.join(*RAG_CATALOG_FILE_PARTS)))
     return documents
 
 

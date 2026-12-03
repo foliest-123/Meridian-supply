@@ -1,12 +1,9 @@
 import re
 
-from desk.constants import RAG_EXACT_SKU_PATTERN, RAG_REWRITE_MODEL, REWRITE_INSTRUCTION
+from desk.constants import RAG_EXACT_SKU_PATTERN, RAG_REWRITE_MODEL, REWRITE_INSTRUCTION, \
+                            REWRITE_SCHEMA
 from desk.errors import DataError
 from desk.rag.shared.helper_models import helper_request
-
-
-REWRITE_SCHEMA = {"type": "object", "additionalProperties": False,
-                  "properties": {"query": {"type": "string"}}, "required": ["query"]}
 
 
 def rewrite_query(question, history):

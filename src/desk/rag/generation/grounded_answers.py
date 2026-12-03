@@ -42,7 +42,7 @@ def build_grounded_messages(question, chunks, history, system_prompt=RAG_SYSTEM_
 
     user_message = (
         "Current date: " + current_date
-        + "\nRetrieved documents:\n" + document_context
+        + "\nEvidence sources (document chunks or tool results):\n" + document_context
         + "\n\nQuestion: " + question
     )
 
@@ -201,7 +201,7 @@ def answer_from_documents(config, question, chunks, history=None):
 
 
 
-def build_chat_request(question, chunks, history):
+def build_chat_request(question, chunks, history, answer_rules=""):
     retained_history = []
 
     for message in history:
@@ -224,6 +224,10 @@ def build_chat_request(question, chunks, history):
             message_number = message_number + 1
 
         system_prompt = RAG_SYSTEM_PROMPT + "\n" + CHAT_HISTORY_RULE
+        
+        if answer_rules:
+            system_prompt = system_prompt + "\n" + answer_rules
+        
         messages = build_grounded_messages(question, chunks, annotated_history, system_prompt)
         schema = build_answer_schema(evidence, include_history=True)
 
@@ -251,11 +255,11 @@ def build_chat_request(question, chunks, history):
         retained_history = retained_history[2:]
 
 
-def stream_answer_from_documents(config, question, chunks, history=None):
+def stream_answer_from_documents(config, question, chunks, history=None, answer_rules=""):
     if history is None:
         history = []
 
-    request = build_chat_request(question, chunks, history)
+    request = build_chat_request(question, chunks, history, answer_rules=answer_rules)
     evidence_by_id = request["evidence_by_id"]
     history_ids = request["history_ids"]
 

@@ -18,15 +18,15 @@ from desk.constants import TOOL_LOG_FOLDER_PARTS, MAXIMUM_TOOL_CALLS, RAG_CITATI
                            AGENT_POLICY_QUOTE_MIN_LENGTH
 
 
-def run_tool(name, arguments, index_folder, history, rerank):
+def run_tool(name, arguments, index_folder, history, rerank, data_root=None):
     if name == "check_stock":
-        return check_stock(arguments.sku)
+        return check_stock(arguments.sku, data_root=data_root)
 
     if name == "get_order":
-        return get_order(arguments.order_id)
+        return get_order(arguments.order_id, data_root=data_root)
 
     if name == "search_catalog":
-        return search_catalog(arguments.query, arguments.filters)
+        return search_catalog(arguments.query, arguments.filters, data_root=data_root)
 
     if name == "calculate":
         return calculate(arguments.expression)
@@ -35,10 +35,10 @@ def run_tool(name, arguments, index_folder, history, rerank):
         return search_policies(arguments.query, index_folder, history, rerank)
 
     if name == "search_orders":
-        return search_orders(arguments)
+        return search_orders(arguments, data_root=data_root)
 
     if name == "draft_email":
-        return draft_email(arguments.to, arguments.subject, arguments.body)
+        return draft_email(arguments.to, arguments.subject, arguments.body, data_root=data_root)
 
     raise ValueError("Unknown tool: " + str(name))
 
@@ -53,9 +53,11 @@ def error_result(code, message):
     }
 
 
-def log_call(record):
+def log_call(record, data_root=None):
     try:
         log_folder = Path(*TOOL_LOG_FOLDER_PARTS)
+        if data_root is not None:
+            log_folder = Path(data_root).joinpath(*TOOL_LOG_FOLDER_PARTS)
         log_folder.mkdir(parents=True, exist_ok=True)
 
         log_file_path = log_folder / (record["turn_id"] + ".jsonl")
@@ -70,7 +72,7 @@ def log_call(record):
         )
 
 def execute_call(call, call_number, turn_id, index_folder, history, rerank, \
-                 seen_calls=None, step_number=1, batch_call_number=1, policy_chunks=None):
+                 seen_calls=None, step_number=1, batch_call_number=1, policy_chunks=None, data_root=None):
     started = time.perf_counter()
     name = None
     arguments_text = None
@@ -137,7 +139,7 @@ def execute_call(call, call_number, turn_id, index_folder, history, rerank, \
                 if name == "draft_email":
                     validate_draft_citations(arguments.body, policy_chunks)
 
-                data = run_tool(name, arguments, index_folder, history, rerank)
+                data = run_tool(name, arguments, index_folder, history, rerank, data_root=data_root)
 
                 result = {
                     "ok": True,
@@ -177,7 +179,7 @@ def execute_call(call, call_number, turn_id, index_folder, history, rerank, \
         "result": result
     }
 
-    log_call(record)
+    log_call(record, data_root=data_root)
 
     return record
 

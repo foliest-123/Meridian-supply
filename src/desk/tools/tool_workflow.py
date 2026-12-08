@@ -10,102 +10,70 @@ from desk.constants import (
     CHAT_CONTEXT_TOKEN_LIMIT, CHAT_OUTPUT_TOKEN_RESERVE, RAG_NO_ANSWER,
     AGENT_MAX_STEPS, AGENT_MAX_TOKENS, AGENT_MAX_COST_DOLLARS, AGENT_TIMEOUT_SECONDS,
     AGENT_TRACE_FOLDER_PARTS, AGENT_OBSERVATION_TOKEN_LIMIT,
+    MCP_OBSERVATION_STRING_LIMIT, MCP_OBSERVATION_LIST_LIMIT, MCP_OBSERVATION_DEPTH_LIMIT,
 )
 from desk.display import print_agent_step, print_agent_notice, format_tool_answer
 from desk.errors import AgentStopped, DeskError
 from desk.rag.generation.grounded_answers import stream_answer_from_documents
 from desk.tokenization import count_message_tokens, count_text_tokens
 from desk.tools.agent_budget import AgentBudget, active_agent_budget
-from desk.tools.tool_definitions import describe_tools
-from desk.tools.tool_executor import execute_call
+from desk.mcp.mcp_client import MCPClient
+from desk.mcp.mcp_execution import execute_mcp_call
 
 
 def summarize_call(record):
     result = record["result"]
-    name = record["tool"]
     if not result["ok"]:
-        return str(name) + ": " + result["error"]["code"] + " - " + result["error"]["message"]
-    data = result["data"]
-    if name == "get_order":
-        order = data["order"]
-        return "Order " + order["id"] + ": recorded status " + order["status"]
-    if name == "check_stock":
-        product = data["product"]
-        return "SKU " + product["sku"] + ": catalog snapshot stock " + str(product["stock"])
-    if name == "calculate":
-        return data["expression"] + " = " + data["value"]
-    if name == "search_orders":
-        order_ids = []
-        for order in data["orders"]:
-            order_ids.append(order["id"])
-        return ("Order search for " + data["customer"] + ": " + str(data["total_matches"])
-                + " matches; this page " + ", ".join(order_ids)
-                + "; next_offset=" + str(data["next_offset"]))
-    if name == "search_policies":
-        chunk_ids = []
-        for chunk in data["chunks"]:
-            chunk_ids.append(chunk["id"])
-        return "Policy chunks: " + ", ".join(chunk_ids)
-    if name == "draft_email":
-        return ("Saved draft " + data["path"] + " to " + data["to"] + "; not sent; "
-                + "needs_recipient_email=" + str(data["needs_recipient_email"]))
-    if name == "search_catalog":
-        return "Catalog search: " + str(data["total_matches"]) + " matches; truncated=" + str(data["truncated"])
-    return str(name) + " completed"
+        return str(record["tool"]) + ": " + result["error"]["message"]
+    return str(record["tool"]) + ": " + result.get("summary", "MCP request completed")
+
+
+def compact_value(value, depth=0):
+    if depth > MCP_OBSERVATION_DEPTH_LIMIT:
+        return "[nested content omitted; full result is in the call log]"
+    if isinstance(value, str) and len(value) > MCP_OBSERVATION_STRING_LIMIT:
+        return value[:MCP_OBSERVATION_STRING_LIMIT] + " [truncated]"
+    if isinstance(value, list):
+        result = []
+        for item in value[:MCP_OBSERVATION_LIST_LIMIT]:
+            result.append(compact_value(item, depth + 1))
+        if len(value) > MCP_OBSERVATION_LIST_LIMIT:
+            result.append({"omitted_items": len(value) - MCP_OBSERVATION_LIST_LIMIT})
+        return result
+    if isinstance(value, dict):
+        result = {}
+        for key, item in value.items():
+            result[key] = compact_value(item, depth + 1)
+        return result
+    return value
 
 
 def observation_for(record):
-    result = record["result"]
-    if result["ok"] and record["tool"] == "search_policies":
-        result = {"ok": True, "data": {"chunks": result["data"]["chunks"]}}
-    return {"call_id": record["call_id"], "tool": record["tool"],
-            "arguments": observation_arguments(record), "result": result}
+    return {
+        "call_id": record["call_id"], "server": record.get("server"),
+        "tool": record["tool"], "remote_tool": record.get("remote_tool"),
+        "arguments": record["arguments"], "result": record["result"]
+    }
 
 
-def observation_arguments(record):
-    if record["tool"] != "draft_email":
-        return record["arguments"]
-    try:
-        arguments = json.loads(record["arguments"])
-    except (TypeError, ValueError):
-        return record["arguments"]
-    body = arguments.pop("body", "")
-    arguments["body_characters"] = len(body)
-    return arguments
-
-
-def remembered_order_items(record):
-    items = []
-    if record["tool"] != "search_orders" or not record["result"]["ok"]:
-        return items
-    for order in record["result"]["data"]["orders"]:
-        lines = []
-        for line in order["line_items"]:
-            lines.append({"sku": line["sku"], "quantity": line["quantity"]})
-        items.append({"order_id": order["id"], "status": order["status"],
-                      "estimated_dispatch_delay_days": order.get("estimated_dispatch_delay_days"),
-                      "line_items": lines})
-    return items
-
-
-def plan_calls(config, question, history, records=None, previous_message=""):
+def plan_calls(config, question, history, mcp_client, records=None, previous_message=""):
     if records is None:
         records = []
     summaries = []
     for record in records:
         summaries.append({"call_id": record["call_id"], "tool": record["tool"],
-                          "arguments": observation_arguments(record), "summary": summarize_call(record),
-                          "remembered_order_items": remembered_order_items(record)})
+                          "arguments": compact_value(record["arguments"]), "summary": summarize_call(record)})
     observations = []
     used_tokens = 0
     for record in reversed(records):
-        observation = observation_for(record)
+        observation = compact_value(observation_for(record))
         size = count_text_tokens(json.dumps(observation))
         if used_tokens + size <= AGENT_OBSERVATION_TOKEN_LIMIT:
             observations.insert(0, observation)
             used_tokens = used_tokens + size
     retained_history = list(history)
-    system_prompt = PLANNING_PROMPT + "\nAvailable tools:\n" + json.dumps(describe_tools())
+    system_prompt = PLANNING_PROMPT + "\nAvailable tools:\n" + json.dumps(mcp_client.describe_tools())
+    system_prompt = system_prompt + "\nDiscovered servers, resources and prompts:\n" + json.dumps(mcp_client.describe_servers())
     while True:
         messages = [{"role": "system", "content": system_prompt}]
         for message in retained_history:
@@ -124,22 +92,44 @@ def plan_calls(config, question, history, records=None, previous_message=""):
         elif len(observations) > 0:
             observations.pop(0)
         else:
-            raise AgentStopped("agent history exceeds the model context budget; retained results are in the trace")
+            raise AgentStopped("MCP capabilities and retained history exceed the model context budget; narrow configured tool allowlists. Full results remain in the call log")
     result = ask_structured(config, messages, "desk_agent_step", TOOL_PLAN_SCHEMA)
     try:
         plan = json.loads(result.answer_text)
     except ValueError:
-        raise DeskError("The model returned invalid agent JSON")
-    if not isinstance(plan, dict) or set(plan) != {"status", "message", "calls"}:
-        raise DeskError("The model returned an invalid agent decision")
-    if plan["status"] not in ["continue", "finished", "needs_input"]:
-        raise DeskError("The model returned an unknown agent status")
-    if not isinstance(plan["calls"], list) or not isinstance(plan["message"], str):
-        raise DeskError("The agent decision must contain a message and call list")
-    if (plan["status"] == "continue") != (len(plan["calls"]) > 0):
-        raise DeskError("Continue needs tool calls; finished and needs_input must have none")
+        plan = None
+
+    error = agent_decision_error(plan)
+    if error is not None:
+        return {
+            "status": "invalid_decision",
+            "message": "The previous decision was invalid: " + error
+                       + ". No calls from that response were executed. Return a corrected decision using the discovered tool aliases.",
+            "calls": [],
+            "invalid_response": result.answer_text,
+            "usage": result
+        }
     plan["usage"] = result
     return plan
+
+
+def agent_decision_error(plan):
+    
+    if not isinstance(plan, dict) or set(plan) != {"status", "message", "calls"}:
+        return "Return a JSON object containing exactly status, message and calls"
+    
+    if plan["status"] not in ["continue", "finished", "needs_input"]:
+        return "status must be continue, finished or needs_input"
+    
+    if not isinstance(plan["calls"], list) or not isinstance(plan["message"], str):
+        return "message must be a string and calls must be an array"
+    
+    if plan["status"] == "continue" and len(plan["calls"]) == 0:
+        return "continue needs at least one actual tool call, not just a progress message"
+    
+    if plan["status"] != "continue" and len(plan["calls"]) > 0:
+        return "finished and needs_input require an empty calls array; use continue to request tools"
+    return None
 
 
 def make_tool_evidence(records, run_state):
@@ -149,11 +139,9 @@ def make_tool_evidence(records, run_state):
     omitted = 0
     for record in reversed(records):
         result = record["result"]
-        if result["ok"] and record["tool"] == "search_policies":
-            sources = result["data"]["chunks"]
-        else:
-            sources = [{"id": "tool:" + record["call_id"],
-                        "text": json.dumps(observation_for(record), ensure_ascii=False)}]
+        sources = list(result.get("sources", []))
+        sources.append({"id": "tool:" + record["call_id"],
+                        "text": json.dumps(observation_for(record), ensure_ascii=False)})
         for source in sources:
             if source["id"] in seen_ids:
                 continue
@@ -197,16 +185,16 @@ def build_partial_answer(reason, records, message, trace_path, budget):
         lines.append("Recorded tool outcomes:")
         for record in records:
             lines.append("- " + summarize_call(record))
-        lines.append("Any requested work not confirmed above remains incomplete. Draft files were saved locally; nothing was sent.")
+        lines.append("Any requested work not confirmed above remains incomplete. Interrupted write outcomes may be unknown; do not assume they failed or retry them automatically.")
     lines.append("Trace: " + str(trace_path))
     if budget.uncertain_requests > 0:
         lines.append("Token and cost totals include conservative reservations for interrupted model requests.")
     return "\n".join(lines)
 
 
-def stream_tool_answer(config, question, index_folder, history=None, rerank=False, debug=False,
+def stream_tool_answer(config, question, mcp_config=None, history=None, debug=False,
                        max_steps=AGENT_MAX_STEPS, max_tokens=AGENT_MAX_TOKENS,
-                       max_cost=AGENT_MAX_COST_DOLLARS, timeout=AGENT_TIMEOUT_SECONDS):
+                       max_cost=AGENT_MAX_COST_DOLLARS, timeout=AGENT_TIMEOUT_SECONDS, mcp_client=None):
     if history is None:
         history = []
     budget = AgentBudget(max_steps, max_tokens, max_cost, timeout)
@@ -215,7 +203,7 @@ def stream_tool_answer(config, question, index_folder, history=None, rerank=Fals
     trace_path = Path(*AGENT_TRACE_FOLDER_PARTS) / (run_id + ".jsonl")
     records = []
     seen_calls = set()
-    policy_chunks = {}
+    owned_client = None
     message = ""
     reason = "maximum steps reached"
     status = "stopped"
@@ -226,14 +214,25 @@ def stream_tool_answer(config, question, index_folder, history=None, rerank=Fals
                           "limits": {"max_steps": max_steps, "max_tokens": max_tokens,
                                      "max_cost_dollars": max_cost, "timeout_seconds": timeout}}, budget, debug=debug)
         try:
+            if mcp_client is None:
+                owned_client = MCPClient(mcp_config)
+                mcp_client = owned_client.__enter__()
+            discovery = json.dumps({"tools": mcp_client.describe_tools(), "catalog": mcp_client.describe_servers()})
+            write_agent_trace(trace_path, {"event": "discovery", "step": 0,
+                              "tool_count": len(mcp_client.definitions),
+                              "discovery_tokens": count_text_tokens(discovery),
+                              "servers": list(mcp_client.connections)}, budget, debug=debug)
             for step in range(1, max_steps + 1):
                 budget.check()
-                plan = plan_calls(config, question, history, records, message)
+                plan = plan_calls(config, question, history, mcp_client, records, message)
                 steps_completed = step
                 message = plan["message"]
                 write_agent_trace(trace_path, {"event": "decision", "step": step,
                                   "status": plan["status"], "message": message,
-                                  "requested_calls": len(plan["calls"]), "calls": plan["calls"]}, budget, debug=debug)
+                                  "requested_calls": len(plan["calls"]), "calls": plan["calls"],
+                                  "invalid_response": plan.get("invalid_response")}, budget, debug=debug)
+                if plan["status"] == "invalid_decision":
+                    continue
                 if plan["status"] != "continue":
                     status = plan["status"]
                     reason = status
@@ -241,16 +240,13 @@ def stream_tool_answer(config, question, index_folder, history=None, rerank=Fals
                 batch_call_number = 1
                 for call in plan["calls"]:
                     budget.check()
-                    record = execute_call(call, len(records) + 1, run_id, index_folder, history, rerank,
-                                          seen_calls=seen_calls, step_number=step,
-                                          batch_call_number=batch_call_number, policy_chunks=policy_chunks)
+                    record = execute_mcp_call(mcp_client, call, len(records) + 1, run_id,
+                                              seen_calls, step, batch_call_number)
                     records.append(record)
                     result = record["result"]
-                    if result["ok"] and record["tool"] == "search_policies":
-                        for chunk in result["data"]["chunks"]:
-                            policy_chunks[chunk["id"]] = chunk["text"]
                     event = {"event": "tool", "step": step, "call_id": record["call_id"],
-                             "tool": record["tool"], "arguments": record["arguments"],
+                             "tool": record["tool"], "server": record.get("server"),
+                             "remote_tool": record.get("remote_tool"), "arguments": record["arguments"],
                              "ok": result["ok"], "result_size_bytes": len(json.dumps(result).encode("utf-8")),
                              "summary": summarize_call(record)}
                     if debug:
@@ -258,15 +254,17 @@ def stream_tool_answer(config, question, index_folder, history=None, rerank=Fals
                     write_agent_trace(trace_path, event, budget, debug=debug)
                     if not result["ok"] and result["error"]["code"] in ["repeated_call", "agent_stopped", "call_limit"]:
                         raise AgentStopped(result["error"]["message"])
+                    if not result["ok"] and result["error"].get("outcome_unknown"):
+                        raise AgentStopped("A remote write may have completed; inspect its server before retrying. " + result["error"]["message"])
                     batch_call_number = batch_call_number + 1
-        except (AgentStopped, DeskError) as error:
+        except (AgentStopped, DeskError, TimeoutError) as error:
             reason = str(error)
             status = "stopped"
 
         run_state = {"status": status, "stop_reason": reason, "agent_note": message,
                      "steps_completed": steps_completed, "tool_calls": len(records),
-                     "trace_path": str(trace_path), "nothing_sent": True,
-                     "delay_basis": "Dispatch-delay estimates, not confirmed delivery delays; missing recipient emails may use customer-name placeholders."}
+                     "trace_path": str(trace_path),
+                     "usage_scope": "Model tokens and costs cover Desk's own model calls; remote server internal usage is not included."}
         evidence = make_tool_evidence(records, run_state)
         fallback = build_partial_answer(reason, records, message, trace_path, budget)
         if status in ["finished", "needs_input"]:
@@ -281,7 +279,7 @@ def stream_tool_answer(config, question, index_folder, history=None, rerank=Fals
                             yield {"type": "text", "text": format_tool_answer(event["text"], debug=debug)}
                     elif event["type"] == "result":
                         answer_text = event["result"].answer_text
-            except (AgentStopped, DeskError) as error:
+            except (AgentStopped, DeskError, TimeoutError) as error:
                 reason = str(error)
                 status = "stopped"
                 fallback = build_partial_answer(reason, records, message, trace_path, budget)
@@ -303,14 +301,16 @@ def stream_tool_answer(config, question, index_folder, history=None, rerank=Fals
         result.agent_cost_dollars = budget.cost
         yield {"type": "result", "result": result}
     finally:
+        if owned_client is not None:
+            owned_client.__exit__(None, None, None)
         active_agent_budget.reset(context_token)
 
 
-def answer_with_tools(config, question, index_folder, rerank=False, debug=False,
+def answer_with_tools(config, question, mcp_config=None, debug=False,
                       max_steps=AGENT_MAX_STEPS, max_tokens=AGENT_MAX_TOKENS,
                       max_cost=AGENT_MAX_COST_DOLLARS, timeout=AGENT_TIMEOUT_SECONDS):
     result = None
-    events = stream_tool_answer(config, question, index_folder, rerank=rerank, debug=debug,
+    events = stream_tool_answer(config, question, mcp_config, debug=debug,
                                max_steps=max_steps, max_tokens=max_tokens, max_cost=max_cost, timeout=timeout)
     try:
         for event in events:

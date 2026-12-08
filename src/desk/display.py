@@ -54,6 +54,8 @@ def print_agent_step(record):
                 + " ok=" + str(record["ok"]))
     elif event == "decision":
         text = record["status"] + ": " + record["message"]
+    elif event == "discovery":
+        text = "discovered " + str(record["tool_count"]) + " capabilities; schema/catalog tokens=" + str(record["discovery_tokens"])
     elif event == "end":
         text = record["status"] + ": " + record["reason"] + " | trace=" + record["trace_path"]
     else:

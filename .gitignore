@@ -32,3 +32,4 @@ settings.env
 
 # Generated experiment outputs
 runs/
+outbox/

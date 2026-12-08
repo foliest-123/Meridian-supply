@@ -17,6 +17,8 @@ from desk.structured.labeling import create_label_template, load_labels
 from desk.settings import run_init_command
 
 from desk.tools.tool_workflow import answer_with_tools, stream_tool_answer
+from desk.mcp.mcp_client import MCPClient
+from desk.tokenization import count_text_tokens
 from desk.rag.ingestion.index_builder import ingest_documents
 from desk.rag.retrieval.vector_store import load_index
 from desk.rag.evaluation.ablation import run_ablation
@@ -37,9 +39,8 @@ def add_model_options(command_parser):
     )
 
 
-def add_retrieval_options(command_parser):
-    command_parser.add_argument("--index", default=os.path.join(*RAG_DEFAULT_INDEX_FOLDER_PARTS))
-    command_parser.add_argument("--rerank", action="store_true", help="Use an LLM to rerank retrieved chunks")
+def add_agent_options(command_parser):
+    command_parser.add_argument("--mcp-config", help="MCP server configuration file")
     command_parser.add_argument("--debug", action="store_true", help="Include full tool results and retrieval details in the agent trace")
     command_parser.add_argument("--max-steps", type=int, default=AGENT_MAX_STEPS, help="Maximum agent decisions per turn")
     command_parser.add_argument("--max-tokens", type=int, default=AGENT_MAX_TOKENS, help="Total model token budget per turn")
@@ -54,11 +55,14 @@ def build_argument_parser():
     ask_command = subcommands.add_parser("ask", help="Ask a single question")
     ask_command.add_argument("question", help="Your question, in quotes")
     add_model_options(ask_command)
-    add_retrieval_options(ask_command)
+    add_agent_options(ask_command)
 
     chat_command = subcommands.add_parser("chat", help="Start an interactive chat")
     add_model_options(chat_command)
-    add_retrieval_options(chat_command)
+    add_agent_options(chat_command)
+
+    mcp_list_command = subcommands.add_parser("mcp-list", help="Discover MCP tools, resources, prompts and schema token overhead without a model call")
+    mcp_list_command.add_argument("--mcp-config")
 
     subcommands.add_parser("init", help="Set up saved provider and model details")
 
@@ -114,20 +118,20 @@ def build_argument_parser():
 
 
 def run_ask_command(question_text, model_override, provider_override, temperature_override,
-                    index_folder=os.path.join(*RAG_DEFAULT_INDEX_FOLDER_PARTS), debug=False, rerank=False,
+                    mcp_config=None, debug=False,
                     max_steps=AGENT_MAX_STEPS, max_tokens=AGENT_MAX_TOKENS,
                     max_cost=AGENT_MAX_COST_DOLLARS, timeout=AGENT_TIMEOUT_SECONDS):
     config = load_config(model_override=model_override, provider_override=provider_override,
                          temperature_override=temperature_override)
 
-    result = answer_with_tools(config, question_text, index_folder, rerank=rerank, debug=debug,
+    result = answer_with_tools(config, question_text, mcp_config, debug=debug,
                                max_steps=max_steps, max_tokens=max_tokens, max_cost=max_cost, timeout=timeout)
     print(result.answer_text)
     print(build_footer_text(config, result), file=sys.stderr)
 
 
 def run_chat_command(model_override, provider_override, temperature_override,
-                     index_folder=os.path.join(*RAG_DEFAULT_INDEX_FOLDER_PARTS), debug=False, rerank=False,
+                     mcp_config=None, debug=False,
                      max_steps=AGENT_MAX_STEPS, max_tokens=AGENT_MAX_TOKENS,
                      max_cost=AGENT_MAX_COST_DOLLARS, timeout=AGENT_TIMEOUT_SECONDS):
     config = load_config(model_override=model_override, provider_override=provider_override,
@@ -135,8 +139,8 @@ def run_chat_command(model_override, provider_override, temperature_override,
 
     def stream_with_tools(configuration, messages):
         question = messages[-1]["content"]
-        events = stream_tool_answer(configuration, question, index_folder, history=messages[:-1],
-                                    rerank=rerank, debug=debug, max_steps=max_steps,
+        events = stream_tool_answer(configuration, question, mcp_config, history=messages[:-1],
+                                    mcp_client=mcp_client, debug=debug, max_steps=max_steps,
                                     max_tokens=max_tokens, max_cost=max_cost, timeout=timeout)
         try:
             for event in events:
@@ -144,7 +148,15 @@ def run_chat_command(model_override, provider_override, temperature_override,
         finally:
             events.close()
 
-    run_chat_loop(config, stream_function=stream_with_tools)
+    with MCPClient(mcp_config) as mcp_client:
+        run_chat_loop(config, stream_function=stream_with_tools)
+
+
+def run_mcp_list(arguments):
+    with MCPClient(arguments.mcp_config) as client:
+        catalog = {"tools": client.describe_tools(), "catalog": client.describe_servers()}
+        catalog["discovery_tokens"] = count_text_tokens(json.dumps(catalog))
+        print(json.dumps(catalog, ensure_ascii=False, indent=2))
 
 
 def run_ingest_command(arguments):
@@ -241,16 +253,19 @@ def main():
         if parsed_arguments.command == "ask":
             run_ask_command(parsed_arguments.question, parsed_arguments.model,
                             parsed_arguments.provider, parsed_arguments.temperature,
-                            parsed_arguments.index, parsed_arguments.debug, parsed_arguments.rerank,
+                            parsed_arguments.mcp_config, parsed_arguments.debug,
                             max_steps=parsed_arguments.max_steps, max_tokens=parsed_arguments.max_tokens,
                             max_cost=parsed_arguments.max_cost, timeout=parsed_arguments.timeout)
 
         if parsed_arguments.command == "chat":
             run_chat_command(parsed_arguments.model, parsed_arguments.provider,
-                             parsed_arguments.temperature, parsed_arguments.index,
-                             parsed_arguments.debug, parsed_arguments.rerank,
+                             parsed_arguments.temperature, parsed_arguments.mcp_config,
+                             parsed_arguments.debug,
                              max_steps=parsed_arguments.max_steps, max_tokens=parsed_arguments.max_tokens,
                              max_cost=parsed_arguments.max_cost, timeout=parsed_arguments.timeout)
+
+        if parsed_arguments.command == "mcp-list":
+            run_mcp_list(parsed_arguments)
 
     except (EOFError, KeyboardInterrupt):
         print("\nCancelled.", file=sys.stderr)

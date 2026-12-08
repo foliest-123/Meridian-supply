@@ -1,0 +1,23 @@
+{
+  "workspace_root": "..",
+  "servers": [
+    {
+      "name": "meridian",
+      "transport": "stdio",
+      "command": "${python}",
+      "args": ["-m", "desk.mcp.meridian_server", "--data-root", "${workspaceRoot}"],
+      "cwd": "${workspaceRoot}",
+      "timeout": 300
+    },
+    {
+      "name": "filesystem",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "${workspaceRoot}/mcp_shared"],
+      "cwd": "${workspaceRoot}",
+      "allowed_tools": ["read_text_file", "list_directory", "list_allowed_directories"],
+      "optional": true,
+      "timeout": 60
+    }
+  ]
+}

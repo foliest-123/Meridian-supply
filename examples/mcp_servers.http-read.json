@@ -1,0 +1,12 @@
+{
+  "workspace_root": "..",
+  "servers": [
+    {
+      "name": "meridian",
+      "transport": "streamable-http",
+      "url": "http://127.0.0.1:8000/mcp",
+      "token_env": "MERIDIAN_MCP_READ_TOKEN",
+      "timeout": 300
+    }
+  ]
+}

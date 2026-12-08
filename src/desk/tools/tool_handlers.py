@@ -15,10 +15,17 @@ from desk.constants import OUTBOX_FOLDER_PARTS
 from desk.rag.retrieval.search_pipeline import retrieve_with_details
 
 
-def read_products():
+def business_path(parts, data_root=None):
+    root = Path.cwd()
+    if data_root is not None:
+        root = Path(data_root)
+    return root.joinpath(*parts)
+
+
+def read_products(data_root=None):
     products = []
 
-    with open(Path(*RAG_CATALOG_FILE_PARTS), encoding="utf-8-sig", newline="") as catalog_file:
+    with open(business_path(RAG_CATALOG_FILE_PARTS, data_root), encoding="utf-8-sig", newline="") as catalog_file:
         for row in csv.DictReader(catalog_file):
             products.append({
                 "sku": row["sku"].strip(),
@@ -32,8 +39,8 @@ def read_products():
     return products
 
 
-def check_stock(sku):
-    for product in read_products():
+def check_stock(sku, data_root=None):
+    for product in read_products(data_root):
         if product["sku"] == sku.strip():
             return {
                 "source": str(Path(*RAG_CATALOG_FILE_PARTS)),
@@ -44,8 +51,8 @@ def check_stock(sku):
     raise LookupError("Unknown product SKU: " + sku)
 
 
-def get_order(order_id):
-    connection = sqlite3.connect(Path(*ORDERS_DATABASE_PARTS).resolve().as_uri() + "?mode=ro", 
+def get_order(order_id, data_root=None):
+    connection = sqlite3.connect(business_path(ORDERS_DATABASE_PARTS, data_root).resolve().as_uri() + "?mode=ro", 
                                  uri=True)
     
     connection.row_factory = sqlite3.Row
@@ -66,7 +73,7 @@ def get_order(order_id):
         connection.close()
 
 
-def search_catalog(query, filters):
+def search_catalog(query, filters, data_root=None):
     if filters.minimum_price is not None and filters.maximum_price is not None:
         if filters.minimum_price > filters.maximum_price:
             raise ValueError("minimum_price must not exceed maximum_price")
@@ -75,7 +82,7 @@ def search_catalog(query, filters):
     matches = []
     total_matches = 0
 
-    for product in read_products():
+    for product in read_products(data_root):
         searchable = (
             product["sku"] + " " +
             product["name"] + " " +
@@ -191,6 +198,7 @@ def evaluate_node(node, expression):
 
 
 def calculate(expression):
+    print("inside calculate....................")
     expression = expression.strip()
     if len(expression) == 0 or len(expression) > CALCULATOR_EXPRESSION_LIMIT:
         raise ValueError("Expression must contain between 1 and " + str(CALCULATOR_EXPRESSION_LIMIT) + " characters")
@@ -231,7 +239,7 @@ def dispatch_due_date(order_date, business_days):
     return due_date
 
 
-def search_orders(arguments):
+def search_orders(arguments, data_root=None):
     has_delay_days = arguments.delay_more_than_days is not None
     has_dispatch_target = arguments.dispatch_target_business_days is not None
 
@@ -246,7 +254,7 @@ def search_orders(arguments):
     if arguments.reference_date is not None:
         reference_date = datetime.date.fromisoformat(arguments.reference_date)
 
-    database_path = Path(*ORDERS_DATABASE_PARTS).resolve()
+    database_path = business_path(ORDERS_DATABASE_PARTS, data_root).resolve()
     connection = sqlite3.connect(database_path.as_uri() + "?mode=ro", uri=True)
     connection.row_factory = sqlite3.Row
 
@@ -329,14 +337,14 @@ def search_orders(arguments):
     }
 
 
-def draft_email(to, subject, body):
+def draft_email(to, subject, body, data_root=None):
     has_newline = "\n" in to or "\r" in to
     has_subject_newline = "\n" in subject or "\r" in subject
 
     if has_newline or has_subject_newline:
         raise ValueError("Recipient and subject must each be a single line")
 
-    outbox = Path(*OUTBOX_FOLDER_PARTS)
+    outbox = business_path(OUTBOX_FOLDER_PARTS, data_root)
     outbox.mkdir(parents=True, exist_ok=True)
 
     draft_id = uuid.uuid4().hex

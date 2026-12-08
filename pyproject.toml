@@ -14,6 +14,7 @@ dev = ["pytest"]
 
 [project.scripts]
 desk = "desk.cli:main"
+meridian-ops = "desk.mcp.meridian_server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

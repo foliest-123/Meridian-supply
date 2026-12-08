@@ -1,0 +1,17 @@
+{
+  "servers": {
+    "meridian-ops": {
+      "type": "stdio",
+      "command": "${input:deskPython}",
+      "args": ["-m", "desk.mcp.meridian_server", "--data-root", "${workspaceFolder}"],
+      "cwd": "${workspaceFolder}"
+    }
+  },
+  "inputs": [
+    {
+      "id": "deskPython",
+      "type": "promptString",
+      "description": "Absolute path to the Python executable where Desk is installed"
+    }
+  ]
+}

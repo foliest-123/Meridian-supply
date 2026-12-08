@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"draft_email","arguments":{"to":"customer@example.com","subject":"MCP draft example","body":"This is a local draft. Nothing is sent."}}}

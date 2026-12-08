@@ -1,0 +1,17 @@
+{
+  "servers": {
+    "meridian-ops": {
+      "type": "http",
+      "url": "http://127.0.0.1:8000/mcp",
+      "headers": {"Authorization": "Bearer ${input:meridianToken}"}
+    }
+  },
+  "inputs": [
+    {
+      "id": "meridianToken",
+      "type": "promptString",
+      "description": "Meridian read-only or read/write bearer token",
+      "password": true
+    }
+  ]
+}

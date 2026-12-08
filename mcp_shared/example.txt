@@ -1,0 +1,2 @@
+This sample file is inside the dedicated third-party filesystem MCP directory.
+Meridian tools use the operations server; this file is read through the independent filesystem server.
